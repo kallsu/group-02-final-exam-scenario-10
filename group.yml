@@ -1,12 +1,29 @@
 {
-  "group_id": "group-demo",
+  "group_id": "group-02",
   "scenario_id": "S10",
   "project_title": "Shipping",
   "members": [
     {
-      "student_id": "00000001",
-      "github_username": "example-student"
+      "student_id": "6704864030",
+      "github_username": "sonali-0973"
+    },
+    {
+      "student_id": "6704864031",
+      "github_username": "BaraniKyaw2002"
+    },
+    {
+      "student_id": "6704864033",
+      "github_username": "Sawglay"
+    },
+    {
+      "student_id": "6704864023",
+      "github_username": "minkhantzaw9"
+    },
+    {
+      "student_id": "6704864006",
+      "github_username": "Tht-Thura"
     }
+    
   ],
   "paths": {
     "compose": "compose.yaml",
