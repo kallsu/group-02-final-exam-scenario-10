@@ -1,0 +1,997 @@
+{
+  "device_behaviours": [
+    {
+      "id": "S10-B01",
+      "sensor_type": "container temperature deg C",
+      "actuator_type": "refrigeration unit",
+      "condition": "temperature above 8 deg C",
+      "command": "cool",
+      "reported_state": "on",
+      "simulated_effect": "container temperature falls by 2 deg C",
+      "verification": "Inject S10-X01, issue authorised network command, observe reported state and effect for SHIP-01."
+    },
+    {
+      "id": "S10-B02",
+      "sensor_type": "container humidity %RH",
+      "actuator_type": "dehumidifier",
+      "condition": "humidity above 70 %RH",
+      "command": "dehumidify",
+      "reported_state": "on",
+      "simulated_effect": "humidity falls by 5 percentage points",
+      "verification": "Inject S10-X02, issue authorised network command, observe reported state and effect for SHIP-01."
+    },
+    {
+      "id": "S10-B03",
+      "sensor_type": "door status enum",
+      "actuator_type": "alarm",
+      "condition": "door opens unexpectedly",
+      "command": "activate alarm",
+      "reported_state": "on",
+      "simulated_effect": "alarm visible",
+      "verification": "Inject S10-X03, issue authorised network command, observe reported state and effect for SHIP-01."
+    },
+    {
+      "id": "S10-B04",
+      "sensor_type": "destination code enum",
+      "actuator_type": "container lock",
+      "condition": "arrival at authorised destination D-01 and authorised user",
+      "command": "release lock",
+      "reported_state": "released",
+      "simulated_effect": "container can be opened",
+      "verification": "Inject S10-X04, issue authorised network command, observe reported state and effect for SHIP-01."
+    }
+  ],
+  "workflow_rules": [
+    {
+      "id": "S10-G01",
+      "description": "temperature threshold",
+      "inputs": [
+        "temperature above 8 deg C"
+      ],
+      "output": "cool",
+      "verification": "Run S10-C05; inspect SQL and browser status."
+    },
+    {
+      "id": "S10-G02",
+      "description": "humidity threshold",
+      "inputs": [
+        "humidity above 70 %RH"
+      ],
+      "output": "dehumidify",
+      "verification": "Run S10-C06; inspect SQL and browser status."
+    },
+    {
+      "id": "S10-G03",
+      "description": "unexpected door",
+      "inputs": [
+        "door open outside authorised arrival"
+      ],
+      "output": "alarm",
+      "verification": "Run S10-C07; inspect SQL and browser status."
+    },
+    {
+      "id": "S10-G04",
+      "description": "destination and permission",
+      "inputs": [
+        "destination D-01 and authorised role"
+      ],
+      "output": "release permitted",
+      "verification": "Run S10-C08; inspect SQL and browser status."
+    },
+    {
+      "id": "S10-G05",
+      "description": "lost connection history",
+      "inputs": [
+        "link stale"
+      ],
+      "output": "show last timestamp and deny new release",
+      "verification": "Run S10-C09; inspect SQL and browser status."
+    }
+  ],
+  "public_cases": [
+    {
+      "id": "S10-C01",
+      "requirement_ids": [
+        "S10-R01"
+      ],
+      "given": "Synthetic SHIP-01 reading satisfies temperature above 8 deg C.",
+      "when": "Inject S10-X01 and issue cool through authorised network control.",
+      "then": "refrigeration unit reports on; container temperature falls by 2 deg C.",
+      "fixture_ids": [
+        "S10-X01"
+      ],
+      "check_ids": [
+        "F01",
+        "F17",
+        "F18"
+      ]
+    },
+    {
+      "id": "S10-C02",
+      "requirement_ids": [
+        "S10-R02"
+      ],
+      "given": "Synthetic SHIP-01 reading satisfies humidity above 70 %RH.",
+      "when": "Inject S10-X02 and issue dehumidify through authorised network control.",
+      "then": "dehumidifier reports on; humidity falls by 5 percentage points.",
+      "fixture_ids": [
+        "S10-X02"
+      ],
+      "check_ids": [
+        "F02",
+        "F17",
+        "F18"
+      ]
+    },
+    {
+      "id": "S10-C03",
+      "requirement_ids": [
+        "S10-R03"
+      ],
+      "given": "Synthetic SHIP-01 reading satisfies door opens unexpectedly.",
+      "when": "Inject S10-X03 and issue activate alarm through authorised network control.",
+      "then": "alarm reports on; alarm visible.",
+      "fixture_ids": [
+        "S10-X03"
+      ],
+      "check_ids": [
+        "F03",
+        "F17",
+        "F18"
+      ]
+    },
+    {
+      "id": "S10-C04",
+      "requirement_ids": [
+        "S10-R04"
+      ],
+      "given": "Synthetic SHIP-01 reading satisfies arrival at authorised destination D-01 and authorised user.",
+      "when": "Inject S10-X04 and issue release lock through authorised network control.",
+      "then": "container lock reports released; container can be opened.",
+      "fixture_ids": [
+        "S10-X04"
+      ],
+      "check_ids": [
+        "F04",
+        "F17",
+        "F18"
+      ]
+    },
+    {
+      "id": "S10-C05",
+      "requirement_ids": [
+        "S10-R05"
+      ],
+      "given": "Fixed synthetic fields: {\"container_temperature_deg_c\": 10}.",
+      "when": "Inject the fixture and inspect raw, SQL, browser and reported state; reset and test the adjacent boundary described by the rule.",
+      "then": "refrigeration on; 10 to 8 deg C; SQL/browser agree on source event ID and status.",
+      "fixture_ids": [
+        "S10-X05"
+      ],
+      "check_ids": [
+        "F11",
+        "F12",
+        "F13"
+      ]
+    },
+    {
+      "id": "S10-C06",
+      "requirement_ids": [
+        "S10-R06"
+      ],
+      "given": "Fixed synthetic fields: {\"container_humidity_pct_rh\": 75}.",
+      "when": "Inject the fixture and inspect raw, SQL, browser and reported state; reset and test the adjacent boundary described by the rule.",
+      "then": "dehumidifier on; 75 to 70 %RH; SQL/browser agree on source event ID and status.",
+      "fixture_ids": [
+        "S10-X06"
+      ],
+      "check_ids": [
+        "F11",
+        "F12",
+        "F13"
+      ]
+    },
+    {
+      "id": "S10-C07",
+      "requirement_ids": [
+        "S10-R07"
+      ],
+      "given": "Fixed synthetic fields: {\"arrival_authorised\": false, \"door_status\": \"open\"}.",
+      "when": "Inject the fixture and inspect raw, SQL, browser and reported state; reset and test the adjacent boundary described by the rule.",
+      "then": "alarm on for unexpected open door; SQL/browser agree on source event ID and status.",
+      "fixture_ids": [
+        "S10-X07"
+      ],
+      "check_ids": [
+        "F11",
+        "F12",
+        "F13"
+      ]
+    },
+    {
+      "id": "S10-C08",
+      "requirement_ids": [
+        "S10-R08"
+      ],
+      "given": "Fixed synthetic fields: {\"authorised_destination\": \"D-01\", \"destination_code\": \"D-01\", \"role\": \"operator\"}.",
+      "when": "Inject the fixture and inspect raw, SQL, browser and reported state; reset and test the adjacent boundary described by the rule.",
+      "then": "lock released only for D-01 and authorised operator; SQL/browser agree on source event ID and status.",
+      "fixture_ids": [
+        "S10-X08"
+      ],
+      "check_ids": [
+        "F11",
+        "F12",
+        "F13"
+      ]
+    },
+    {
+      "id": "S10-C09",
+      "requirement_ids": [
+        "S10-R09"
+      ],
+      "given": "Fixed synthetic fields: {\"last_state_time\": \"2026-11-25T12:00:00Z\", \"link_state\": \"stale\", \"shipment_id\": \"SHIP-01\"}.",
+      "when": "Inject the fixture and inspect raw, SQL, browser and reported state; reset and test the adjacent boundary described by the rule.",
+      "then": "stale alert and last timestamp visible; new release denied; SQL/browser agree on source event ID and status.",
+      "fixture_ids": [
+        "S10-X09"
+      ],
+      "check_ids": [
+        "F11",
+        "F12",
+        "F13"
+      ]
+    },
+    {
+      "id": "S10-C20",
+      "requirement_ids": [
+        "S10-R20"
+      ],
+      "given": "SHIP-01 container_temperature is 10 deg C with scoped synthetic event ID.",
+      "when": "Publish fixed event; inspect independent MQTT observation, raw row, SQL row and phone view.",
+      "then": "One raw and one SQL row for s10-trace-01: container_temperature = 10 deg C, refrigeration_required = true; phone browser shows identical source event ID, value, unit and status.",
+      "fixture_ids": [
+        "S10-X20"
+      ],
+      "check_ids": [
+        "E14",
+        "E15",
+        "E17",
+        "E18",
+        "E19",
+        "E20",
+        "E21",
+        "E22",
+        "E23",
+        "F14"
+      ]
+    },
+    {
+      "id": "S10-C21",
+      "requirement_ids": [
+        "S10-R21"
+      ],
+      "given": "Required numeric value is missing.",
+      "when": "Inject malformed JSON value through simulator.",
+      "then": "Rejected; no raw row and no SQL row for event ID.",
+      "fixture_ids": [
+        "S10-X21"
+      ],
+      "check_ids": [
+        "F07",
+        "F08",
+        "F09"
+      ]
+    },
+    {
+      "id": "S10-C22",
+      "requirement_ids": [
+        "S10-R22"
+      ],
+      "given": "Authorised operator and synthetic device.",
+      "when": "Send network command and observe state topic and updated process value.",
+      "then": "Command accepted, actuator report matches and simulated condition changes.",
+      "fixture_ids": [
+        "S10-X22"
+      ],
+      "check_ids": [
+        "E24",
+        "F15",
+        "F17",
+        "F18"
+      ]
+    },
+    {
+      "id": "S10-C23",
+      "requirement_ids": [
+        "S10-R23"
+      ],
+      "given": "Clean synthetic run with known event-ID lookup.",
+      "when": "Publish same event ID twice",
+      "then": "Exactly one raw and one SQL record; duplicate recorded without duplicate effect.",
+      "fixture_ids": [
+        "S10-X23"
+      ],
+      "check_ids": [
+        "F19",
+        "F23",
+        "F25"
+      ]
+    },
+    {
+      "id": "S10-C24",
+      "requirement_ids": [
+        "S10-R24"
+      ],
+      "given": "Clean run; failed and fresh event IDs absent from raw and SQL.",
+      "when": "Inject one SQL write failure for failed ID, restore writes, query failed ID, then publish fresh post-restore ID.",
+      "then": "Failed ID: raw present, SQL absent (missed unless explicit documented replay is run). Fresh ID: one raw and one SQL row. Evidence states whether failed ID was missed or recovered; no implicit retry claim.",
+      "fixture_ids": [
+        "S10-X24"
+      ],
+      "check_ids": [
+        "F20",
+        "F23",
+        "F25"
+      ]
+    },
+    {
+      "id": "S10-C25",
+      "requirement_ids": [
+        "S10-R25"
+      ],
+      "given": "Clean synthetic run with known event-ID lookup.",
+      "when": "Publish invalid numeric field",
+      "then": "Rejected with reason; neither raw nor SQL row created.",
+      "fixture_ids": [
+        "S10-X25"
+      ],
+      "check_ids": [
+        "F21",
+        "F23",
+        "F25"
+      ]
+    },
+    {
+      "id": "S10-C26",
+      "requirement_ids": [
+        "S10-R26"
+      ],
+      "given": "Clean synthetic run with known event-ID lookup.",
+      "when": "Stop SQL read or inject read failure",
+      "then": "API returns safe HTTP 503 without internal details; after restart, same event is readable.",
+      "fixture_ids": [
+        "S10-X26"
+      ],
+      "check_ids": [
+        "F22",
+        "F23",
+        "F25"
+      ]
+    },
+    {
+      "id": "S10-C30",
+      "requirement_ids": [
+        "S10-R30"
+      ],
+      "given": "Fixed synthetic task: SHIP-01 is 10 deg C and SHIP-02 is 5 deg C; upper limit 8 deg C. Correct answer: SHIP-01 requires refrigeration response.",
+      "when": "Present the identical task to the same role; time manual baseline and implemented prototype from task presentation to correct answer with the same stopwatch procedure.",
+      "then": "Record two observed elapsed times in s and their prototype-minus-baseline difference in s; answer is correct in both runs. Before execution, elapsed times and difference are null; annual net/payback remain null without sourced frequency/cost data.",
+      "fixture_ids": [
+        "S10-X30",
+        "S10-X31"
+      ],
+      "check_ids": [
+        "Q13",
+        "Q14",
+        "Q15",
+        "Q16",
+        "Q17",
+        "Q18",
+        "Q19",
+        "Q20"
+      ]
+    }
+  ],
+  "fixtures": [
+    {
+      "id": "S10-X01",
+      "kind": "valid_telemetry",
+      "event_id": "s10-event-01",
+      "payload": {
+        "event_id": "s10-event-01",
+        "run_id": "synthetic-run-01",
+        "device_id": "SHIP-01",
+        "timestamp": "2026-11-25T12:00:00Z",
+        "sensor_type": "container temperature deg C",
+        "value": 10,
+        "unit": "deg C",
+        "command": "cool",
+        "sensor_field": "container_temperature"
+      },
+      "expected": {
+        "status": "accepted",
+        "raw_present": true,
+        "sql_present": true,
+        "processed_value": 10,
+        "processed_unit": "deg C",
+        "reported_state": "on",
+        "simulated_effect": "container temperature falls by 2 deg C"
+      }
+    },
+    {
+      "id": "S10-X02",
+      "kind": "valid_telemetry",
+      "event_id": "s10-event-02",
+      "payload": {
+        "event_id": "s10-event-02",
+        "run_id": "synthetic-run-01",
+        "device_id": "SHIP-01",
+        "timestamp": "2026-11-25T12:00:00Z",
+        "sensor_type": "container humidity %RH",
+        "value": 75,
+        "unit": "%RH",
+        "command": "dehumidify",
+        "sensor_field": "container_humidity"
+      },
+      "expected": {
+        "status": "accepted",
+        "raw_present": true,
+        "sql_present": true,
+        "processed_value": 75,
+        "processed_unit": "%RH",
+        "reported_state": "on",
+        "simulated_effect": "humidity falls by 5 percentage points"
+      }
+    },
+    {
+      "id": "S10-X03",
+      "kind": "valid_telemetry",
+      "event_id": "s10-event-03",
+      "payload": {
+        "event_id": "s10-event-03",
+        "run_id": "synthetic-run-01",
+        "device_id": "SHIP-01",
+        "timestamp": "2026-11-25T12:00:00Z",
+        "sensor_type": "door status enum",
+        "value": "open",
+        "unit": "enum",
+        "command": "activate alarm",
+        "sensor_field": "door_status"
+      },
+      "expected": {
+        "status": "accepted",
+        "raw_present": true,
+        "sql_present": true,
+        "processed_value": "open",
+        "processed_unit": "enum",
+        "reported_state": "on",
+        "simulated_effect": "alarm visible"
+      }
+    },
+    {
+      "id": "S10-X04",
+      "kind": "valid_telemetry",
+      "event_id": "s10-event-04",
+      "payload": {
+        "event_id": "s10-event-04",
+        "run_id": "synthetic-run-01",
+        "device_id": "SHIP-01",
+        "timestamp": "2026-11-25T12:00:00Z",
+        "sensor_type": "destination code enum",
+        "value": "D-01",
+        "unit": "code",
+        "command": "release lock",
+        "sensor_field": "destination_code"
+      },
+      "expected": {
+        "status": "accepted",
+        "raw_present": true,
+        "sql_present": true,
+        "processed_value": "D-01",
+        "processed_unit": "code",
+        "reported_state": "released",
+        "simulated_effect": "container can be opened"
+      }
+    },
+    {
+      "id": "S10-X20",
+      "kind": "valid_telemetry",
+      "event_id": "s10-trace-01",
+      "payload": {
+        "event_id": "s10-trace-01",
+        "run_id": "synthetic-run-01",
+        "device_id": "SHIP-01",
+        "timestamp": "2026-11-25T12:01:00Z",
+        "value": 10,
+        "unit": "deg C",
+        "sensor_field": "container_temperature"
+      },
+      "expected": {
+        "status": "accepted",
+        "raw_present": true,
+        "sql_present": true,
+        "processed_value": 10,
+        "processed_unit": "deg C",
+        "rule_status": "refrigeration_required"
+      }
+    },
+    {
+      "id": "S10-X21",
+      "kind": "invalid_telemetry",
+      "event_id": "s10-bad-01",
+      "payload": {
+        "event_id": "s10-bad-01",
+        "run_id": "synthetic-run-01",
+        "device_id": "SHIP-01",
+        "timestamp": "2026-11-25T12:02:00Z",
+        "value": "bad",
+        "unit": "deg C",
+        "sensor_field": "container_temperature"
+      },
+      "expected": {
+        "status": "rejected",
+        "raw_present": false,
+        "sql_present": false
+      }
+    },
+    {
+      "id": "S10-X22",
+      "kind": "command",
+      "event_id": "s10-command-01",
+      "payload": {
+        "event_id": "s10-command-01",
+        "run_id": "synthetic-run-01",
+        "device_id": "SHIP-01",
+        "command": "cool",
+        "role": "operator"
+      },
+      "expected": {
+        "status": "accepted",
+        "raw_present": false,
+        "sql_present": false,
+        "reported_state": "on",
+        "simulated_effect": "container temperature falls by 2 deg C"
+      }
+    },
+    {
+      "id": "S10-X23",
+      "kind": "recovery",
+      "event_id": "s10-failure-01",
+      "payload": {
+        "event_id": "s10-failure-01",
+        "run_id": "synthetic-run-01",
+        "device_id": "SHIP-01",
+        "timestamp": "2026-11-25T12:11:00Z",
+        "failure": "duplicate delivery",
+        "value": 10,
+        "unit": "deg C",
+        "sensor_field": "container_temperature"
+      },
+      "expected": {
+        "status": "recovered",
+        "raw_present": true,
+        "sql_present": true,
+        "processed_value": 10,
+        "processed_unit": "deg C",
+        "http_status_during_outage": null,
+        "rule_status": "refrigeration_required"
+      }
+    },
+    {
+      "id": "S10-X24",
+      "kind": "recovery",
+      "event_id": "s10-failure-02",
+      "payload": {
+        "event_id": "s10-failure-02",
+        "run_id": "synthetic-run-01",
+        "device_id": "SHIP-01",
+        "timestamp": "2026-11-25T12:12:00Z",
+        "failure": "failed database write",
+        "value": 10,
+        "unit": "deg C",
+        "sensor_field": "container_temperature",
+        "write_fault": "single_injected_sql_write_error",
+        "fresh_event_id": "s10-failure-02-fresh",
+        "fresh_timestamp": "2026-11-25T12:24:01Z"
+      },
+      "expected": {
+        "status": "missed_then_fresh_recovered",
+        "raw_present": true,
+        "sql_present": false,
+        "processed_value": 10,
+        "processed_unit": "deg C",
+        "http_status_during_outage": null,
+        "rule_status": "refrigeration_required",
+        "fresh_raw_present": true,
+        "fresh_sql_present": true,
+        "failed_event_result": "missed unless explicit documented replay"
+      }
+    },
+    {
+      "id": "S10-X25",
+      "kind": "invalid_telemetry",
+      "event_id": "s10-failure-03",
+      "payload": {
+        "event_id": "s10-failure-03",
+        "run_id": "synthetic-run-01",
+        "device_id": "SHIP-01",
+        "timestamp": "2026-11-25T12:13:00Z",
+        "failure": "invalid telemetry",
+        "value": 10,
+        "unit": "deg C",
+        "sensor_field": "container_temperature"
+      },
+      "expected": {
+        "status": "rejected",
+        "raw_present": false,
+        "sql_present": false,
+        "processed_value": null,
+        "processed_unit": null,
+        "http_status_during_outage": null
+      }
+    },
+    {
+      "id": "S10-X26",
+      "kind": "recovery",
+      "event_id": "s10-failure-04",
+      "payload": {
+        "event_id": "s10-failure-04",
+        "run_id": "synthetic-run-01",
+        "device_id": "SHIP-01",
+        "timestamp": "2026-11-25T12:14:00Z",
+        "failure": "database read outage",
+        "value": 10,
+        "unit": "deg C",
+        "sensor_field": "container_temperature"
+      },
+      "expected": {
+        "status": "recovered",
+        "raw_present": true,
+        "sql_present": true,
+        "processed_value": 10,
+        "processed_unit": "deg C",
+        "http_status_during_outage": 503,
+        "rule_status": "refrigeration_required"
+      }
+    },
+    {
+      "id": "S10-X30",
+      "kind": "baseline",
+      "event_id": "s10-cost-30",
+      "payload": {
+        "event_id": "s10-cost-30",
+        "run_id": "synthetic-run-01",
+        "device_id": "SHIP-01",
+        "task": "staff seconds to identify an out-of-range container",
+        "elapsed_s": null,
+        "timestamp": "2026-11-25T12:30:00Z",
+        "task_fixture": "SHIP-01 is 10 deg C and SHIP-02 is 5 deg C; upper limit 8 deg C.",
+        "correct_answer": "SHIP-01 requires refrigeration response.",
+        "timer_method": "same stopwatch from presentation to correct answer",
+        "run_mode": "baseline"
+      },
+      "expected": {
+        "status": "awaiting_observed_run",
+        "raw_present": false,
+        "sql_present": false,
+        "processed_value": null,
+        "processed_unit": "s",
+        "correct_answer": "SHIP-01 requires refrigeration response."
+      }
+    },
+    {
+      "id": "S10-X31",
+      "kind": "prototype",
+      "event_id": "s10-cost-31",
+      "payload": {
+        "event_id": "s10-cost-31",
+        "run_id": "synthetic-run-01",
+        "device_id": "SHIP-01",
+        "task": "staff seconds to identify an out-of-range container",
+        "elapsed_s": null,
+        "timestamp": "2026-11-25T12:30:00Z",
+        "task_fixture": "SHIP-01 is 10 deg C and SHIP-02 is 5 deg C; upper limit 8 deg C.",
+        "correct_answer": "SHIP-01 requires refrigeration response.",
+        "timer_method": "same stopwatch from presentation to correct answer",
+        "run_mode": "prototype"
+      },
+      "expected": {
+        "status": "awaiting_observed_run",
+        "raw_present": false,
+        "sql_present": false,
+        "processed_value": null,
+        "processed_unit": "s",
+        "correct_answer": "SHIP-01 requires refrigeration response."
+      }
+    },
+    {
+      "id": "S10-X05",
+      "kind": "valid_telemetry",
+      "event_id": "s10-rule-05",
+      "payload": {
+        "event_id": "s10-rule-05",
+        "run_id": "synthetic-run-01",
+        "device_id": "SHIP-01",
+        "timestamp": "2026-11-25T12:05:00Z",
+        "container_temperature_deg_c": 10
+      },
+      "expected": {
+        "status": "accepted",
+        "raw_present": true,
+        "sql_present": true,
+        "processed_value": "refrigeration on; 10 to 8 deg C",
+        "processed_unit": "status",
+        "reported_state": "refrigeration on; 10 to 8 deg C"
+      }
+    },
+    {
+      "id": "S10-X06",
+      "kind": "valid_telemetry",
+      "event_id": "s10-rule-06",
+      "payload": {
+        "event_id": "s10-rule-06",
+        "run_id": "synthetic-run-01",
+        "device_id": "SHIP-01",
+        "timestamp": "2026-11-25T12:06:00Z",
+        "container_humidity_pct_rh": 75
+      },
+      "expected": {
+        "status": "accepted",
+        "raw_present": true,
+        "sql_present": true,
+        "processed_value": "dehumidifier on; 75 to 70 %RH",
+        "processed_unit": "status",
+        "reported_state": "dehumidifier on; 75 to 70 %RH"
+      }
+    },
+    {
+      "id": "S10-X07",
+      "kind": "valid_telemetry",
+      "event_id": "s10-rule-07",
+      "payload": {
+        "event_id": "s10-rule-07",
+        "run_id": "synthetic-run-01",
+        "device_id": "SHIP-01",
+        "timestamp": "2026-11-25T12:07:00Z",
+        "door_status": "open",
+        "arrival_authorised": false
+      },
+      "expected": {
+        "status": "accepted",
+        "raw_present": true,
+        "sql_present": true,
+        "processed_value": "alarm on for unexpected open door",
+        "processed_unit": "status",
+        "reported_state": "alarm on for unexpected open door"
+      }
+    },
+    {
+      "id": "S10-X08",
+      "kind": "valid_telemetry",
+      "event_id": "s10-rule-08",
+      "payload": {
+        "event_id": "s10-rule-08",
+        "run_id": "synthetic-run-01",
+        "device_id": "SHIP-01",
+        "timestamp": "2026-11-25T12:08:00Z",
+        "destination_code": "D-01",
+        "authorised_destination": "D-01",
+        "role": "operator"
+      },
+      "expected": {
+        "status": "accepted",
+        "raw_present": true,
+        "sql_present": true,
+        "processed_value": "lock released only for D-01 and authorised operator",
+        "processed_unit": "status",
+        "reported_state": "lock released only for D-01 and authorised operator"
+      }
+    },
+    {
+      "id": "S10-X09",
+      "kind": "valid_telemetry",
+      "event_id": "s10-rule-09",
+      "payload": {
+        "event_id": "s10-rule-09",
+        "run_id": "synthetic-run-01",
+        "device_id": "SHIP-01",
+        "timestamp": "2026-11-25T12:09:00Z",
+        "shipment_id": "SHIP-01",
+        "link_state": "stale",
+        "last_state_time": "2026-11-25T12:00:00Z"
+      },
+      "expected": {
+        "status": "accepted",
+        "raw_present": true,
+        "sql_present": true,
+        "processed_value": "stale alert and last timestamp visible; new release denied",
+        "processed_unit": "status",
+        "reported_state": "stale alert and last timestamp visible; new release denied"
+      }
+    }
+  ],
+  "failure_cases": [
+    {
+      "id": "F-01",
+      "requirement_ids": [
+        "S10-R23"
+      ],
+      "start_state": "Reset run and verify event ID absent from raw and SQL.",
+      "trigger": "Publish same event ID twice",
+      "expected": "Exactly one raw and one SQL record; duplicate recorded without duplicate effect.",
+      "evidence": "Capture independent MQTT observation, raw/SQL event-ID queries, service status, safe API response and post-recovery query.",
+      "reset": "Restore service/write path, clear only this synthetic run, restart from documented seed and rerun the same fixture.",
+      "fixture_ids": [
+        "S10-X23"
+      ]
+    },
+    {
+      "id": "F-02",
+      "requirement_ids": [
+        "S10-R24"
+      ],
+      "start_state": "Reset run and verify event ID absent from raw and SQL.",
+      "trigger": "Inject one documented SQL write failure for the fixed failed event ID; retain raw acceptance and record the write error.",
+      "expected": "Failed event remains in raw and has no SQL row immediately. Restore writes; inspect that same failed ID and classify it as missed unless the documented explicit retry/replay is invoked. Publish a fresh post-restore event ID; it has one raw row and one SQL row. No automatic replay is assumed.",
+      "evidence": "Record independent MQTT observation, raw and SQL queries for both failed and fresh IDs, injected write error, restore action and any explicit replay command.",
+      "reset": "Clear only the scoped synthetic run, restore database writes, verify both IDs absent, then run failed-write and fresh-event sequence again.",
+      "fixture_ids": [
+        "S10-X24"
+      ]
+    },
+    {
+      "id": "F-03",
+      "requirement_ids": [
+        "S10-R25"
+      ],
+      "start_state": "Reset run and verify event ID absent from raw and SQL.",
+      "trigger": "Publish invalid numeric field",
+      "expected": "Rejected with reason; neither raw nor SQL row created.",
+      "evidence": "Capture independent MQTT observation, raw/SQL event-ID queries, service status, safe API response and post-recovery query.",
+      "reset": "Restore service/write path, clear only this synthetic run, restart from documented seed and rerun the same fixture.",
+      "fixture_ids": [
+        "S10-X25"
+      ]
+    },
+    {
+      "id": "F-04",
+      "requirement_ids": [
+        "S10-R26"
+      ],
+      "start_state": "Reset run and verify event ID absent from raw and SQL.",
+      "trigger": "Stop SQL read or inject read failure",
+      "expected": "API returns safe HTTP 503 without internal details; after restart, same event is readable.",
+      "evidence": "Capture independent MQTT observation, raw/SQL event-ID queries, service status, safe API response and post-recovery query.",
+      "reset": "Restore service/write path, clear only this synthetic run, restart from documented seed and rerun the same fixture.",
+      "fixture_ids": [
+        "S10-X26"
+      ]
+    }
+  ],
+  "mqtt": {
+    "broker_host": "test.mosquitto.org",
+    "broker_port": 1883,
+    "namespace_pattern": "128-354/s10/{run_id}",
+    "telemetry_topic_pattern": "128-354/s10/{run_id}/telemetry/{device_id}",
+    "command_topic_pattern": "128-354/s10/{run_id}/command/{device_id}",
+    "state_topic_pattern": "128-354/s10/{run_id}/state/{device_id}",
+    "client_id_pattern": "s10-{run_id}-{role}",
+    "qos": 1,
+    "encoding": "JSON UTF-8",
+    "event_id_field": "event_id",
+    "observer_step": "Use a separate MQTT client subscribed to scoped telemetry, command and state topics; record event ID, topic, timestamp and payload."
+  },
+  "interfaces": {
+    "simulator_injection": "Document a CLI command or local HTTP POST accepting case ID plus JSON fixture; preserve event_id and device_id.",
+    "raw_inspection": "Document a read-only query by event_id returning accepted payload and timestamp or no row.",
+    "sql_inspection": "Document a read-only Docker SQL query by source event_id returning typed value, unit, status and timestamp.",
+    "dashboard_page": "Document browser page path and test a smartphone viewport at 390 px width.",
+    "dashboard_data": "Document JSON endpoint or browser data mapping by source event_id; compare with SQL.",
+    "command_transport": "Document authorised network MQTT command topic/payload with device_id, run_id and command.",
+    "state_transport": "Document MQTT reported state topic/payload with source command event_id and simulated effect.",
+    "reset": "Document CLI or local endpoint to reset only scoped synthetic run; restore services and seed."
+  },
+  "workstreams": [
+    {
+      "id": "W1",
+      "name": "Device and gateway",
+      "deliverable": "Reusable synthetic simulator and device/actuator feedback",
+      "integration_boundary": "Publish typed telemetry and accept scoped commands",
+      "verification_case_ids": [
+        "S10-C01",
+        "S10-C23"
+      ],
+      "primary_failure_id": "F-01",
+      "attribution": "Record issue/PR/commit, review and rerun evidence attributable to this member; explain own code in viva."
+    },
+    {
+      "id": "W2",
+      "name": "Ingestion and raw storage",
+      "deliverable": "External MQTT subscriber, validation and raw event store",
+      "integration_boundary": "Broker event ID into accepted raw row",
+      "verification_case_ids": [
+        "S10-C02",
+        "S10-C24"
+      ],
+      "primary_failure_id": "F-02",
+      "attribution": "Record issue/PR/commit, review and rerun evidence attributable to this member; explain own code in viva."
+    },
+    {
+      "id": "W3",
+      "name": "Processing and SQL",
+      "deliverable": "Deterministic rules and Docker-managed SQL result",
+      "integration_boundary": "Raw event ID into typed SQL row",
+      "verification_case_ids": [
+        "S10-C03",
+        "S10-C25"
+      ],
+      "primary_failure_id": "F-03",
+      "attribution": "Record issue/PR/commit, review and rerun evidence attributable to this member; explain own code in viva."
+    },
+    {
+      "id": "W4",
+      "name": "Dashboard and control",
+      "deliverable": "Phone-responsive Python dashboard, permissions and command/status",
+      "integration_boundary": "SQL result to browser and network command to reported effect",
+      "verification_case_ids": [
+        "S10-C04",
+        "S10-C26"
+      ],
+      "primary_failure_id": "F-04",
+      "attribution": "Record issue/PR/commit, review and rerun evidence attributable to this member; explain own code in viva."
+    },
+    {
+      "id": "W5",
+      "name": "Failure and recovery",
+      "deliverable": "Reproducible four-failure runbook and evidence",
+      "integration_boundary": "Orchestrate service boundaries and reset",
+      "verification_case_ids": [
+        "S10-C20",
+        "S10-C30"
+      ],
+      "primary_failure_id": null,
+      "attribution": "Record issue/PR/commit, review and rerun evidence attributable to this member; explain own code in viva."
+    },
+    {
+      "id": "W6",
+      "name": "Reproducibility and cost",
+      "deliverable": "Clean-start docs, safe data and AI evidence, cost JSON",
+      "integration_boundary": "Two clean runs, comparison and ZIP",
+      "verification_case_ids": [
+        "S10-C20",
+        "S10-C30"
+      ],
+      "primary_failure_id": null,
+      "attribution": "Record issue/PR/commit, review and rerun evidence attributable to this member; explain own code in viva."
+    }
+  ],
+  "cost_comparison": {
+    "requirement_id": "S10-R30",
+    "feature": "staff seconds to identify an out-of-range container",
+    "user": "Authorised logistics staff",
+    "baseline_condition": "Fixed task: SHIP-01 is 10 deg C and SHIP-02 is 5 deg C; upper limit 8 deg C. Manual lookup with same presentation, operator and stopwatch method. Observe elapsed seconds in a student run.",
+    "prototype_condition": "Same fixed task: SHIP-01 is 10 deg C and SHIP-02 is 5 deg C; upper limit 8 deg C. Implemented prototype lookup with same presentation, operator and stopwatch method. Observe elapsed seconds in a student run.",
+    "metric": "staff seconds to identify an out-of-range container",
+    "unit": "s",
+    "expected_direction": "lower if demonstrated; report measured direction even if not lower",
+    "evidence_case_id": "S10-C30",
+    "candidate_costs": [
+      {
+        "name": "Local development effort",
+        "amount": null,
+        "unit": "hours",
+        "basis": "Record actual group time before costing; no value supplied in source.",
+        "input_type": "measured"
+      },
+      {
+        "name": "Optional hosting or hardware",
+        "amount": null,
+        "unit": "currency/year",
+        "basis": "Use a cited supplier quote only if deployed; free local prototype needs no paid account.",
+        "input_type": "estimated"
+      }
+    ],
+    "missing_input_rule": "Record observed baseline and prototype seconds only after both runs; until then keep elapsed, difference, annual net and payback null. Never infer annual savings from one task."
+  }
+}
