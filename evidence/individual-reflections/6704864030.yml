@@ -36,6 +36,10 @@ reflections:
       database read failures, and release authorization scenarios.
       This helped me understand the importance of data integrity,
       failure handling, and testing both successful and unsuccessful cases.
+      I also implemented SQL read-failure handling, ensuring that the
+      backend returns a safe HTTP 503 response when the database is
+      unavailable. I verified that the API recovered after the database
+      was restarted.
     evidence_refs:
       - "tests/test_shipment_repository.py"
       - "tests/test_shipment_database.py"
