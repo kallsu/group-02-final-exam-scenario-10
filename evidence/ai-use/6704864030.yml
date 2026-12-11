@@ -1,22 +1,24 @@
-{
-  "student_id": "6704864030",
-  "entries": [
-    {
-      "id": "AI-01",
-      "date_utc": "2026-01-01T00:00:00Z",
-      "task_ref": "US-01",
-      "tool": "Browser WebChat",
-      "purpose": "Draft a fixture",
-      "prompt_excerpt": "Suggest fields for a synthetic container-temperature telemetry payload",
-      "response_excerpt": "Use a numeric value",
-      "decision": "adapted",
-      "reason": "Aligned the payload with the S10-X20 fixture",
-      "output_used": "Synthetic container-temperature fixture",
-      "verification_method": "Compare the suggested fields with S10-X20",
-      "verification_result": "Synthetic example result",
-      "evidence_refs": [
-        "fixtures/scenario-cases.yml"
-      ]
-    }
-  ]
-}
+
+student_id: "6704864030"
+
+entries:
+  - id: "AI-01"
+    date_utc: "2026-12-11T11:38:00Z"
+    task_ref: "US04"
+    tool: "ChatGPT"
+    model: "GPT-6"
+    purpose: "Debugging assistance"
+    prompt_excerpt: "Help me understand and troubleshoot backend errors."
+    response_excerpt: "Suggested possible causes and debugging steps."
+    decision: "adapted"
+    reason: "Used suggestions as guidance and investigated the issues myself."
+    output_used: "Debugging guidance only."
+    verification_method: "Ran tests and checked backend behaviour."
+    verification_result: "Verified the fixes through testing."
+    evidence_refs:
+      - "tests/test_shipment_repository.py"
+      - "backend-api/app/services/shipment_service.py"
+    limitations: >-
+      AI suggestions were not treated as automatically correct.
+      I checked the implementation against project requirements
+      and verified behaviour through tests and scenario checks.
