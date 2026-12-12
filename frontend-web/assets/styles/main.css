@@ -332,3 +332,19 @@
 #shipments h4 {
   margin: 16px 0 8px;
 }
+.telemetry-info {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.time-range-options {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.time-range-options small {
+  font-size: 13px;
+  color: #666;
+}
