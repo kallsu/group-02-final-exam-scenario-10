@@ -23,22 +23,88 @@ class ShipmentRepository:
         )
 
     def ensure_schema(self):
-        """Create shipment tables when the application starts."""
+        """Create shipment tables and apply database migrations once."""
         roots = (
             Path(__file__).resolve().parents[2],
             Path(__file__).resolve().parents[3],
         )
 
-        sql_path = next(
-            root / "database/shipment.sql"
-            for root in roots
-            if (root / "database/shipment.sql").is_file()
+        database_root = next(
+            (
+                root / "database"
+                for root in roots
+                if (root / "database" / "shipment.sql").is_file()
+            ),
+            None,
         )
 
-        with self._connection() as connection:
-            connection.execute(
-                sql_path.read_text(encoding="utf-8")
+        if database_root is None:
+            raise FileNotFoundError(
+                "Could not locate database/shipment.sql"
             )
+
+        shipment_sql = database_root / "shipment.sql"
+        migrations_dir = database_root / "migrations"
+
+        if not migrations_dir.is_dir():
+            raise FileNotFoundError(
+                f"Database migrations directory not found: {migrations_dir}"
+            )
+
+        migration_files = sorted(migrations_dir.glob("*.sql"))
+
+        with self._connection() as connection:
+            # Create the original shipment tables first.
+            connection.execute(
+                shipment_sql.read_text(encoding="utf-8")
+            )
+
+            # Track migrations that have been successfully applied.
+            connection.execute(
+                """
+                CREATE TABLE IF NOT EXISTS schema_migrations (
+                    migration_name TEXT PRIMARY KEY,
+                    applied_at TIMESTAMPTZ NOT NULL DEFAULT now()
+                )
+                """
+            )
+
+            for migration in migration_files:
+                migration_name = migration.name
+
+                already_applied = connection.execute(
+                    """
+                    SELECT 1
+                    FROM schema_migrations
+                    WHERE migration_name = %s
+                    """,
+                    (migration_name,),
+                ).fetchone()
+
+                if already_applied:
+                    continue
+
+                sql = migration.read_text(encoding="utf-8")
+
+                # Migration files contain BEGIN/COMMIT wrappers.
+                # Remove them so the migration and tracking record
+                # are committed together.
+                sql = "\n".join(
+                    line
+                    for line in sql.splitlines()
+                    if line.strip().upper() not in {"BEGIN;", "COMMIT;"}
+                )
+
+                with connection.transaction():
+                    connection.execute(sql)
+
+                    connection.execute(
+                        """
+                        INSERT INTO schema_migrations (migration_name)
+                        VALUES (%s)
+                        """,
+                        (migration_name,),
+                    )
 
     # --------------------------------------------------
     # NUMERIC SHIPMENT TELEMETRY
