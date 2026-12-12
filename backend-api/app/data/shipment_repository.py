@@ -123,6 +123,21 @@ class ShipmentRepository:
                 (shipment_id,),
             ).fetchone()
 
+    def latest_temperature(self, shipment_id):
+        """Retrieve the newest container temperature reading."""
+        with self._connection() as conn:
+            return conn.execute(
+                """
+                SELECT *
+                FROM shipment_telemetry_events
+                WHERE shipment_id = %s
+                  AND sensor_field = 'container_temperature'
+                ORDER BY observed_at DESC, received_at DESC
+                LIMIT 1
+                """,
+                (shipment_id,),
+            ).fetchone()
+
     # --------------------------------------------------
     # SHIPMENT COMMUNICATION STATE HISTORY
     # --------------------------------------------------

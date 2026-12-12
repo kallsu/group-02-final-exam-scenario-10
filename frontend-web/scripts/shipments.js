@@ -1,3 +1,4 @@
+
 import { get, post } from './http.js';
 import { escapeHtml, timeMarkup } from './common.js';
 
@@ -11,6 +12,9 @@ const historyElement = document.querySelector('#shipment-history');
 const releaseForm = document.querySelector('#shipment-release-form');
 const releaseResult = document.querySelector('#shipment-release-result');
 const shipmentError = document.querySelector('#shipment-error');
+
+const staleAlertElement = document.querySelector('#shipment-stale-alert');
+const lockStatusElement = document.querySelector('#shipment-lock-status');
 
 function shipmentId() {
   return shipmentInput.value.trim();
@@ -40,13 +44,17 @@ function renderTelemetry(data) {
       </div>
       <div class="shipment-reading">
         <dt>Latest temperature</dt>
-        <dd>${escapeHtml(event.numeric_value ?? 'Unavailable')}
-          ${escapeHtml(event.unit ?? '')}</dd>
+        <dd>
+          ${escapeHtml(event.numeric_value ?? 'Unavailable')}
+          ${escapeHtml(event.unit ?? '')}
+        </dd>
       </div>
       <div>
         <dt>Refrigeration status</dt>
         <dd class="${needsRefrigeration ? 'shipment-stale' : 'shipment-fresh'}">
-          <strong>${needsRefrigeration ? 'Refrigeration required' : 'Normal'}</strong>
+          <strong>
+            ${needsRefrigeration ? 'Refrigeration required' : 'Normal'}
+          </strong>
         </dd>
       </div>
       <div>
@@ -65,10 +73,21 @@ function renderState(data) {
   const state = data?.item;
 
   if (!state) {
-    statusElement.textContent = 'Unavailable';
+    statusElement.textContent = 'UNAVAILABLE';
     statusElement.className = 'status unknown';
+
     sourceElement.textContent = 'No communication-state event found.';
     timestampElement.textContent = 'Unavailable';
+
+    staleAlertElement.hidden = false;
+    staleAlertElement.textContent =
+      'COMMUNICATION UNAVAILABLE: Shipment state cannot be verified. Lock release is denied.';
+
+    lockStatusElement.textContent =
+      'DENIED — communication state unavailable';
+
+    lockStatusElement.className = 'shipment-stale';
+
     return;
   }
 
@@ -85,6 +104,25 @@ function renderState(data) {
     `<code>${escapeHtml(state.event_id ?? 'Unavailable')}</code>`;
 
   timestampElement.innerHTML = timeMarkup(state.last_state_time);
+
+  if (!isFresh) {
+    staleAlertElement.hidden = false;
+    staleAlertElement.textContent =
+      'STALE COMMUNICATION ALERT: Shipment communication is stale. New lock-release requests are denied.';
+
+    lockStatusElement.textContent =
+      'DENIED — stale communication';
+
+    lockStatusElement.className = 'shipment-stale';
+  } else {
+    staleAlertElement.hidden = true;
+    staleAlertElement.textContent = '';
+
+    lockStatusElement.textContent =
+      'Not checked — communication is fresh';
+
+    lockStatusElement.className = 'shipment-fresh';
+  }
 }
 
 function renderHistory(data) {
@@ -135,8 +173,10 @@ async function latestTemperature(encodedId) {
     return latest;
   }
 
-  // Newest row is another sensor (e.g. humidity): look back for temperature.
-  const history = await get(`/shipments/${encodedId}/history`, { limit: 1000 });
+  const history = await get(`/shipments/${encodedId}/history`, {
+    limit: 1000
+  });
+
   const temperatures = (history?.items ?? []).filter(
     event => event.sensor_field === 'container_temperature'
   );
@@ -181,9 +221,13 @@ releaseForm.addEventListener('submit', async event => {
   event.preventDefault();
 
   const id = shipmentId();
+
   const destination =
     document.querySelector('#shipment-destination').value.trim();
-  const role = document.querySelector('#shipment-role').value.trim();
+
+  const role =
+    document.querySelector('#shipment-role').value.trim();
+
   const button = releaseForm.querySelector('button');
 
   if (!id || !destination || !role) {
@@ -210,6 +254,14 @@ releaseForm.addEventListener('submit', async event => {
       ? 'shipment-fresh'
       : 'shipment-stale';
 
+    lockStatusElement.textContent = released
+      ? 'RELEASE AUTHORIZED'
+      : `DENIED — ${result.reason ?? 'release conditions not satisfied'}`;
+
+    lockStatusElement.className = released
+      ? 'shipment-fresh'
+      : 'shipment-stale';
+
     releaseResult.innerHTML = `
       <strong>Release ${released ? 'AUTHORIZED' : 'DENIED'}</strong>
       <p>${escapeHtml(result.message ?? '')}</p>
@@ -233,7 +285,13 @@ releaseForm.addEventListener('submit', async event => {
   } catch (error) {
     releaseResult.textContent =
       error.message || 'Unable to check shipment release.';
+
     releaseResult.className = 'shipment-stale';
+
+    lockStatusElement.textContent =
+      'UNCONFIRMED — release check failed';
+
+    lockStatusElement.className = 'shipment-stale';
   } finally {
     button.disabled = false;
   }

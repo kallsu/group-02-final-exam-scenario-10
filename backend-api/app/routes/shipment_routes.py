@@ -26,6 +26,12 @@ class ShipmentRoutes:
         )
 
         self.router.add_api_route(
+            "/{shipment_id}/temperature/latest",
+            self.latest_temperature,
+            methods=["GET"],
+        )
+
+        self.router.add_api_route(
             "/{shipment_id}/history",
             self.history,
             methods=["GET"],
@@ -67,6 +73,9 @@ class ShipmentRoutes:
 
     def latest(self, shipment_id: str):
         return self.service.latest(shipment_id)
+
+    def latest_temperature(self, shipment_id: str):
+        return self.service.latest_temperature(shipment_id)
 
     def history(
         self,

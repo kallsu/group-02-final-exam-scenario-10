@@ -348,3 +348,28 @@
   font-size: 13px;
   color: #666;
 }
+
+/* Issue #24 - Stale shipment communication alert */
+
+#shipments .shipment-stale-alert {
+  padding: 14px;
+  margin: 12px 0;
+  border-left: 4px solid #ad2021;
+  border-radius: 5px;
+  background: #fdeeee;
+  color: #7a1516;
+  font-weight: 700;
+}
+
+#shipments .shipment-stale-alert[hidden] {
+  display: none;
+}
+
+#shipments #shipment-lock-status {
+  display: inline-block;
+  font-weight: 700;
+}
+
+#shipments #shipment-stale-alert:empty {
+  display: none;
+}
