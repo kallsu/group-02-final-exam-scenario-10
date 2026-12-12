@@ -12,6 +12,14 @@ class MessageTrace:
         self.trace_id = trace_id or uuid4()
         self.device_id = device_id
         self.raw_event = raw_event
+
+        self.original_event_id = (
+            raw_event.get("event_id")
+            if isinstance(raw_event, dict)
+            and isinstance(raw_event.get("event_id"), str)
+            else None
+        )
+        
         self.received_at = datetime.now(timezone.utc)
         self.enqueued_at = None
         self.stages = []
@@ -24,7 +32,7 @@ class MessageTrace:
                    outcome=outcome, occurred_at=occurred_at, device_id=self.device_id,
                    worker_name=worker_name, duration_ms=duration_ms,
                    error_type=type(error).__name__ if error else None,
-                   error_message=str(error) if error else None, details={})
+                   error_message=str(error) if error else None, details={"original_event_id": self.original_event_id})
         self.stages.append(row)
         store.record_stage(row)
 
