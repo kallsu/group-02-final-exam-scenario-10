@@ -1,4 +1,3 @@
-
 import { get, post } from './http.js';
 import { escapeHtml, timeMarkup } from './common.js';
 
@@ -26,27 +25,32 @@ function renderTelemetry(data) {
 
   if (!event) {
     temperatureElement.innerHTML =
-      '<p>No telemetry readings are available for this shipment.</p>';
+      '<p>No temperature readings are available for this shipment.</p>';
     return;
   }
 
+  const needsRefrigeration =
+    event.processing_status === 'refrigeration_required';
+
   temperatureElement.innerHTML = `
     <dl class="shipment-telemetry">
+      <div>
+        <dt>Shipment ID</dt>
+        <dd>${escapeHtml(event.shipment_id ?? 'Unavailable')}</dd>
+      </div>
       <div class="shipment-reading">
-        <dt>Latest reading</dt>
+        <dt>Latest temperature</dt>
         <dd>${escapeHtml(event.numeric_value ?? 'Unavailable')}
           ${escapeHtml(event.unit ?? '')}</dd>
       </div>
       <div>
-        <dt>Sensor metric</dt>
-        <dd>${escapeHtml(event.sensor_field ?? 'Unavailable')}</dd>
+        <dt>Refrigeration status</dt>
+        <dd class="${needsRefrigeration ? 'shipment-stale' : 'shipment-fresh'}">
+          <strong>${needsRefrigeration ? 'Refrigeration required' : 'Normal'}</strong>
+        </dd>
       </div>
       <div>
-        <dt>Processing status</dt>
-        <dd>${escapeHtml(event.processing_status ?? 'Unavailable')}</dd>
-      </div>
-      <div>
-        <dt>Event ID</dt>
+        <dt>Source event ID</dt>
         <dd><code>${escapeHtml(event.event_id ?? 'Unavailable')}</code></dd>
       </div>
       <div>
@@ -124,6 +128,22 @@ function renderHistory(data) {
   `;
 }
 
+async function latestTemperature(encodedId) {
+  const latest = await get(`/shipments/${encodedId}/latest`);
+
+  if (!latest?.item || latest.item.sensor_field === 'container_temperature') {
+    return latest;
+  }
+
+  // Newest row is another sensor (e.g. humidity): look back for temperature.
+  const history = await get(`/shipments/${encodedId}/history`, { limit: 1000 });
+  const temperatures = (history?.items ?? []).filter(
+    event => event.sensor_field === 'container_temperature'
+  );
+
+  return { item: temperatures.at(-1) ?? null };
+}
+
 async function refreshShipment() {
   const id = shipmentId();
 
@@ -141,7 +161,7 @@ async function refreshShipment() {
     const encodedId = encodeURIComponent(id);
 
     const [telemetry, state, history] = await Promise.all([
-      get(`/shipments/${encodedId}/latest`),
+      latestTemperature(encodedId),
       get(`/shipments/${encodedId}/state/latest`),
       get(`/shipments/${encodedId}/state/history`, { limit: 100 })
     ]);
