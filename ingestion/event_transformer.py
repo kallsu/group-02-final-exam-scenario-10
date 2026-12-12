@@ -101,26 +101,54 @@ class EventTransformer:
 
         except (KeyError, TypeError, OverflowError, OSError) as exc:
             raise ValueError("Invalid telemetry envelope") from exc
+        
+    def _shipment_fields(self, raw):
+        if any(key in raw for key in ("sensor_field", "value", "unit")):
+            return raw["sensor_field"], raw["value"], raw["unit"]
 
+        fields = [
+            ("container_temperature_deg_c", "container_temperature", "deg C"),
+            ("container_humidity_pct_rh", "container_humidity", "%RH"),
+        ]
+
+        present = [item for item in fields if item[0] in raw]
+
+        if len(present) != 1:
+            raise ValueError("Expected one shipment sensor reading")
+
+        key, sensor_field, unit = present[0]
+        return sensor_field, raw[key], unit
+        
     def validate_shipment(self, raw):
-        """Validate numeric shipment sensor events."""
+        """Validate numeric and destination shipment events."""
+
         if not isinstance(raw, dict):
             raise ValueError("Expected a shipment event")
 
         try:
-            for field in (
-                "event_id",
-                "run_id",
-                "device_id",
-                "sensor_field",
-                "unit",
-            ):
+            for field in ("event_id", "run_id", "device_id"):
                 if not isinstance(raw[field], str) or not raw[field].strip():
                     raise ValueError(f"{field} must be a non-empty string")
 
-            value = raw["value"]
+            sensor_field, value, unit = self._shipment_fields(raw)
 
-            if type(value) not in (int, float) or not math.isfinite(value):
+            expected_units = {
+                "container_temperature": "deg C",
+                "container_humidity": "%RH",
+                "destination_code": "code",
+            }
+
+            if sensor_field not in expected_units:
+                raise ValueError("Unknown shipment sensor field")
+
+            if unit != expected_units[sensor_field]:
+                raise ValueError("Invalid shipment measurement unit")
+
+            if sensor_field == "destination_code":
+                if not isinstance(value, str) or not value.strip():
+                    raise ValueError("Destination code must be a non-empty string")
+
+            elif type(value) not in (int, float) or not math.isfinite(value):
                 raise ValueError("Shipment value must be a finite number")
 
             if not isinstance(raw["timestamp"], str):
@@ -133,9 +161,12 @@ class EventTransformer:
             if timestamp.tzinfo is None:
                 raise ValueError("Shipment timestamp must include a timezone")
 
-        except (KeyError, TypeError, OverflowError, ValueError) as exc:
-            raise ValueError("Invalid shipment event") from exc
+        except KeyError as exc:
+            raise ValueError(f"Missing shipment field: {exc}") from exc
 
+        except (TypeError, OverflowError) as exc:
+            raise ValueError("Invalid shipment event") from exc
+        
     def validate_shipment_state(self, raw):
         """Validate shipment communication-state events."""
         if not isinstance(raw, dict):
@@ -239,20 +270,27 @@ class EventTransformer:
         )
 
     def transform_shipment(self, raw):
-        """Convert numeric shipment telemetry into a SQL record."""
-        numeric_value = Decimal(str(raw["value"]))
-        sensor_field = raw["sensor_field"]
+        """Convert shipment telemetry without changing its raw payload."""
+
+        sensor_field, value, unit = self._shipment_fields(raw)
+
+        is_destination = sensor_field == "destination_code"
+        numeric_value = None if is_destination else Decimal(str(value))
 
         observed_at = datetime.fromisoformat(
             raw["timestamp"].replace("Z", "+00:00")
         )
 
-        status = (
-            "refrigeration_required"
-            if sensor_field == "container_temperature"
-            and numeric_value > Decimal("8")
-            else "normal"
-        )
+        status = "normal"
+
+        if is_destination:
+            status = "destination_observed"
+
+        elif sensor_field == "container_temperature" and numeric_value > Decimal("8"):
+            status = "refrigeration_required"
+
+        elif sensor_field == "container_humidity" and numeric_value > Decimal("70"):
+            status = "dehumidification_required"
 
         return {
             "event_id": raw["event_id"],
@@ -261,7 +299,8 @@ class EventTransformer:
             "device_id": raw["device_id"],
             "sensor_field": sensor_field,
             "numeric_value": numeric_value,
-            "unit": raw["unit"],
+            "text_value": value if is_destination else None,
+            "unit": unit,
             "observed_at": observed_at,
             "processing_status": status,
             "raw_payload": raw,
