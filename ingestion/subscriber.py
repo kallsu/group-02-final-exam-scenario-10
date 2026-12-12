@@ -23,12 +23,28 @@ class Subscriber:
         self.client.on_message = self.on_message
         self.topic = f"$share/ingestion/{namespace}/out" if subscribers > 1 else f"{namespace}/out"
 
+        self.shipping_topic = None
+        self.run_id = run_id
+
+        if run_id:
+            topic = f"128-354/s10/{run_id}/telemetry/+"
+
+            self.shipping_topic = (
+                f"$share/ingestion/{topic}"
+                if subscribers > 1
+                else topic
+            )
+
     def on_connect(self, client, userdata, flags, reason_code, properties):
         if reason_code.is_failure:
             logging.error("MQTT connection failed: %s", reason_code)
             return
         client.subscribe(self.topic, qos=1)
         logging.info("Subscribed to %s", self.topic)
+
+        if self.shipping_topic:
+            client.subscribe(self.shipping_topic, qos=1)
+            logging.info("Subscribed to %s", self.shipping_topic)
 
     def on_message(self, client, userdata, message):
         # Recognised Gateway control events are deliberately outside telemetry.
@@ -51,8 +67,27 @@ class Subscriber:
         device_id = raw.get("device_id") if isinstance(raw, dict) and isinstance(raw.get("device_id"), str) else None
         trace = MessageTrace(event_id, trace_id, device_id, raw)
         trace.record(self.store, "mqtt_received", "succeeded")
+
         try:
+            topic = getattr(message, "topic", "")
+        
+            if isinstance(topic, str) and topic.startswith("128-354/s10/"):
+                parts = topic.split("/")
+        
+                if len(parts) != 5 or parts[3] != "telemetry":
+                    raise ValueError("Invalid shipping telemetry topic")
+        
+                if not isinstance(raw, dict):
+                    raise ValueError("Invalid shipping JSON payload")
+        
+                if parts[2] != self.run_id or raw.get("run_id") != parts[2]:
+                    raise ValueError("Run ID does not match MQTT topic")
+        
+                if raw.get("device_id") != parts[4]:
+                    raise ValueError("Device ID does not match MQTT topic")
+        
             self.transformer.validate(raw)
+
         except (ValueError, TypeError) as exc:
             trace.record(self.store, "message_rejected", "rejected", error=exc)
             return
