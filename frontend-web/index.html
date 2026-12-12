@@ -1,30 +1,31 @@
-
 <!doctype html>
 <html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <title>Telemetry | IoT</title>
+  <meta name="theme-color" content="#f5f8fc">
+  <meta name="description" content="Refrigerated shipment and container monitoring dashboard">
+  <title>ColdChain Monitor | Refrigerated Shipment Monitoring</title>
   <link rel="stylesheet" href="/assets/styles/main.css">
 </head>
 <body>
 
 <header>
-  <a class="logo" href="/">IoT <span>Lab</span></a>
+  <a class="logo" href="/">ColdChain <span>Monitor</span></a>
   <form action="/traces.html" role="search">
-    <label for="search">Search traces by device</label>
-    <input id="search" name="device_id" placeholder="Device ID">
-    <button>Search</button>
+    <label for="search">Search device traces</label>
+    <input id="search" name="device_id" placeholder="Enter device ID">
+    <button type="submit">Search</button>
   </form>
 </header>
 
 <div class="layout">
 
 <nav aria-label="Features">
-  <a class="active" href="/">Telemetry</a>
+  <a class="active" href="/">Container monitoring</a>
   <a href="#shipments">Shipment monitoring</a>
   <a href="#registration">Device registration</a>
-  <a href="/traces.html">Traces</a>
+  <a href="/traces.html">System traces</a>
   <a href="/api/doc">API documentation</a>
 </nav>
 
@@ -32,13 +33,16 @@
 
 <div class="heading">
   <div>
-    <p class="eyebrow">IoT demonstration</p>
-    <h1>Telemetry</h1>
-    <p>Explore recent readings from the simulated sensors.</p>
+    <p class="eyebrow">Cold-chain monitoring system</p>
+    <h1>Refrigerated Container Monitoring</h1>
+    <p>
+      Monitor container temperature, humidity, door activity
+      and communication status in real time.
+    </p>
   </div>
 
   <form id="controls" class="telemetry-info">
-    <label for="window">Time range</label>
+    <label for="window">Monitoring time range</label>
     <div class="time-range-options">
       <select id="window" name="window">
         <option value="30">Last 30 minutes</option>
@@ -50,12 +54,12 @@
 </div>
 
 <section id="registration" aria-labelledby="registration-title">
-  <h2 id="registration-title">Automatic device registration</h2>
+  <h2 id="registration-title">Container device registration</h2>
 
   <p>
     The application automatically discovers and registers all supported
-    simulated devices when the dashboard starts. Existing registrations
-    are preserved and are not duplicated.
+    refrigerated-container sensors and actuators when the dashboard starts.
+    Existing registrations are preserved and are not duplicated.
   </p>
 
   <p id="registration-result" role="status" aria-live="polite">
@@ -76,13 +80,13 @@
 
   <div class="table-wrap">
     <table id="registration-table" hidden>
-      <caption>Automatically registered devices</caption>
+      <caption>Registered refrigerated-container devices</caption>
       <thead>
         <tr>
           <th scope="col">Device</th>
-          <th scope="col">Kind / type</th>
-          <th scope="col">Room</th>
-          <th scope="col">Metric / capability</th>
+          <th scope="col">Device type</th>
+          <th scope="col">Container zone</th>
+          <th scope="col">Monitoring metric / capability</th>
           <th scope="col">Registered</th>
           <th scope="col">Gateway activation</th>
         </tr>
@@ -94,35 +98,37 @@
 
 <p id="state" role="status" aria-live="polite"></p>
 
-<section>
-  <h2>Numeric readings</h2>
+<section aria-labelledby="environment-title">
+  <h2 id="environment-title">Environmental readings</h2>
+
   <div class="grid two">
     <article>
-      <h3>Temperature</h3>
+      <h3>Container temperature (°C)</h3>
       <div id="temperature"></div>
     </article>
 
     <article>
-      <h3>PM2.5</h3>
+      <h3>Container humidity (%RH)</h3>
       <div id="pm25"></div>
     </article>
   </div>
 </section>
 
-<section>
-  <h2>Boolean readings</h2>
+<section aria-labelledby="status-title">
+  <h2 id="status-title">Container status monitoring</h2>
 
   <p class="notice">
-    Simulated smoke and gas-leak readings are for teaching only;
-    they are not real safety alerts.
+    Door and communication readings are simulated monitoring data
+    for this refrigerated-shipment demonstration.
   </p>
 
   <div id="cards" class="grid cards"></div>
 
   <article>
-    <h3>State history</h3>
+    <h3>Door and communication state history</h3>
     <p>
-      Step timelines show received readings in the selected time range.
+      Timelines show the received device readings within the selected
+      monitoring time range.
     </p>
     <div id="timelines"></div>
   </article>
@@ -132,7 +138,8 @@
   <h2 id="shipments-title">Shipment Monitoring</h2>
 
   <p>
-    Monitor shipment telemetry, communication state and release protection.
+    Monitor shipment temperature, door activity, communication health
+    and destination release protection.
   </p>
 
   <div class="shipment-controls">
@@ -150,18 +157,18 @@
 
   <div class="grid two">
     <article>
-      <h3>Latest shipment telemetry</h3>
+      <h3>Latest shipment temperature</h3>
       <div id="shipment-temperature">Loading…</div>
     </article>
 
     <article>
-      <h3>Door status and alarm</h3>
+      <h3>Shipment door status and alarm</h3>
       <div id="shipment-door">Loading…</div>
       <div id="shipment-door-history"></div>
     </article>
 
     <article>
-      <h3>Communication status</h3>
+      <h3>Shipment communication status</h3>
 
       <p
         id="shipment-stale-alert"
@@ -192,7 +199,7 @@
   </div>
 
   <article>
-    <h3>Communication state history</h3>
+    <h3>Shipment communication history</h3>
     <div id="shipment-history">Loading…</div>
   </article>
 
@@ -200,8 +207,8 @@
     <h3>Shipment release protection</h3>
 
     <p class="notice">
-      Demo exercise only. The role field is supplied by the browser and is
-      not production authentication.
+      Demonstration only. The role field is supplied by the browser
+      and is not production authentication.
     </p>
 
     <form id="shipment-release-form" class="shipment-controls">
@@ -211,7 +218,7 @@
       </div>
 
       <div>
-        <label for="shipment-role">Demo role</label>
+        <label for="shipment-role">Demonstration role</label>
         <select id="shipment-role">
           <option value="operator">Operator</option>
           <option value="viewer">Viewer</option>

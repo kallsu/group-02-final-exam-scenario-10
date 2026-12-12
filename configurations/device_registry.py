@@ -1,85 +1,108 @@
-"""Supported device catalogue for the smart-home demonstration.
+"""Supported device catalogue for refrigerated-shipment monitoring.
 
 Provisioning is separate from saved operator registration and connection state.
 """
 
 from __future__ import annotations
 
-from dataclasses import dataclass
 from types import MappingProxyType
-from typing import Literal, Mapping
+from typing import Mapping
 from uuid import UUID
+
 from configurations.command_spec import CommandSpec
 from configurations.device_spec import DeviceSpec
 
-# @dataclass writes methods such as __init__ for us from the fields below.
-# frozen=True prevents reassignment of fields after construction. It does not
-# freeze objects stored inside a field. CommandSpec can be hashed because its
-# current fields are hashable; that is not true of every frozen dataclass.
 
-
-# Literal restricts the intended device kinds for readers and type checkers.
-# A type hint describes the expected data; Python does not enforce it by itself.
-
-
-# MappingProxyType makes a dictionary read-only, so a running service cannot
-# accidentally change the operator's command rules or device list.
-_POWER_COMMANDS = MappingProxyType({"set_power": CommandSpec(bool, (False, True))})
-
-# A frozenset is a set whose members cannot be added or removed.
-_SUPPORTED_SENSOR_METRICS = frozenset(("temperature", "pm25", "smoke", "leak"))
-
-
-def _sensor(metric: str) -> DeviceSpec:
-    return DeviceSpec("sensor", metric=metric)
-
-
-def _actuator() -> DeviceSpec:
-    return DeviceSpec("actuator", commands=_POWER_COMMANDS)
-
-
-# Each key is a device ID. The value says what kind of device it is and what
-# it may publish or receive. This explicit list simulates manual provisioning.
-DEVICE_REGISTRY: Mapping[str, DeviceSpec] = MappingProxyType({
-    "t1": _sensor("temperature"),
-    "t2": _sensor("temperature"),
-    "t3": _sensor("temperature"),
-    "t4": _sensor("temperature"),
-    "t5": _sensor("temperature"),
-    "t6": _sensor("temperature"),
-    "t7": _sensor("temperature"),
-    "t8": _sensor("temperature"),
-    "t9": _sensor("temperature"),
-    "pm1": _sensor("pm25"),
-    "pm2": _sensor("pm25"),
-    "pm3": _sensor("pm25"),
-    "pm4": _sensor("pm25"),
-    "pm5": _sensor("pm25"),
-    "pm6": _sensor("pm25"),
-    "pm7": _sensor("pm25"),
-    "pm8": _sensor("pm25"),
-    "pm9": _sensor("pm25"),
-    "sm1": _sensor("smoke"),
-    "sm2": _sensor("smoke"),
-    "gl1": _sensor("leak"),
-    "gl2": _sensor("leak"),
-    "ac1": _actuator(),
-    "ac2": _actuator(),
-    "ac3": _actuator(),
-    "ac4": _actuator(),
-    "f1": _actuator(),
-    "f2": _actuator(),
+_POWER_COMMANDS = MappingProxyType({
+    "set_power": CommandSpec(bool, (False, True))
 })
 
-# Collect each sensor metric once. dict.fromkeys preserves first-seen order;
-# the Gateway uses these names to build its MQTT subscription filters.
-SENSOR_METRICS = tuple(dict.fromkeys(
-    spec.metric for spec in DEVICE_REGISTRY.values() if spec.kind == "sensor"
+_SUPPORTED_SENSOR_METRICS = frozenset((
+    "temperature",
+    "humidity",
+    "door",
+    "communication",
 ))
 
-# Collect the IDs that may receive commands and publish status messages.
+
+def _sensor(metric: str, device_type: str, display_name: str) -> DeviceSpec:
+    return DeviceSpec(
+        kind="sensor",
+        metric=metric,
+        device_type=device_type,
+        display_name=display_name,
+    )
+
+
+def _actuator(device_type: str, display_name: str) -> DeviceSpec:
+    return DeviceSpec(
+        kind="actuator",
+        commands=_POWER_COMMANDS,
+        device_type=device_type,
+        display_name=display_name,
+    )
+
+
+_devices = {}
+
+for number in range(1, 10):
+    _devices[f"t{number}"] = _sensor(
+        "temperature",
+        "container_temperature_sensor",
+        f"Container Temperature Probe {number:02d}",
+    )
+
+for number in range(1, 10):
+    _devices[f"pm{number}"] = _sensor(
+        "humidity",
+        "container_humidity_sensor",
+        f"Container Humidity Probe {number:02d}",
+    )
+
+for number in range(1, 3):
+    _devices[f"sm{number}"] = _sensor(
+        "door",
+        "container_door_sensor",
+        f"Container Door Contact {number:02d}",
+    )
+
+for number in range(1, 3):
+    _devices[f"gl{number}"] = _sensor(
+        "communication",
+        "communication_monitor",
+        f"Shipment Link Monitor {number:02d}",
+    )
+
+for number in range(1, 5):
+    _devices[f"ac{number}"] = _actuator(
+        "refrigeration_unit",
+        f"Container Refrigeration Unit {number:02d}",
+    )
+
+_devices["f1"] = _actuator(
+    "dehumidifier",
+    "Container Dehumidifier 01",
+)
+
+_devices["f2"] = _actuator(
+    "door_alarm",
+    "Container Door Alarm 01",
+)
+
+DEVICE_REGISTRY: Mapping[str, DeviceSpec] = MappingProxyType(_devices)
+
+
+SENSOR_METRICS = tuple(dict.fromkeys(
+    spec.metric
+    for spec in DEVICE_REGISTRY.values()
+    if spec.kind == "sensor"
+))
+
+
 ACTUATOR_IDS = frozenset(
-    device_id for device_id, spec in DEVICE_REGISTRY.items() if spec.kind == "actuator"
+    device_id
+    for device_id, spec in DEVICE_REGISTRY.items()
+    if spec.kind == "actuator"
 )
 
 
@@ -87,7 +110,11 @@ def sensor_matches(device_id: str, metric: str) -> bool:
     """Return whether this ID is a configured sensor for this metric."""
 
     spec = DEVICE_REGISTRY.get(device_id)
-    return spec is not None and spec.kind == "sensor" and spec.metric == metric
+    return (
+        spec is not None
+        and spec.kind == "sensor"
+        and spec.metric == metric
+    )
 
 
 def validate_command(device_id: object, command: object, value: object) -> None:
@@ -116,14 +143,18 @@ def validate_command(device_id: object, command: object, value: object) -> None:
 def parse_application_command(payload: object) -> tuple[str, str, bool]:
     """Validate the Application-to-Gateway JSON command shape."""
 
-    # The application message includes device_id because the Gateway needs
-    # to choose which actuator's /command topic to publish to.
-    if not isinstance(payload, dict) or set(payload) not in ({"device_id", "command", "value"}, {"device_id", "command", "value", "command_id"}):
+    if not isinstance(payload, dict) or set(payload) not in (
+        {"device_id", "command", "value"},
+        {"device_id", "command", "value", "command_id"},
+    ):
         raise ValueError("Expected device_id, command, and value")
 
-    device_id, command, value = payload["device_id"], payload["command"], payload["value"]
+    device_id = payload["device_id"]
+    command = payload["command"]
+    value = payload["value"]
 
     validate_command(device_id, command, value)
+
     if "command_id" in payload:
         validate_uuid(payload["command_id"])
 
@@ -133,13 +164,17 @@ def parse_application_command(payload: object) -> tuple[str, str, bool]:
 def parse_device_command(device_id: str, payload: object) -> tuple[str, bool]:
     """Validate the Gateway-to-actuator JSON command shape."""
 
-    # The device ID comes from the MQTT topic, so it is absent from this body.
-    if not isinstance(payload, dict) or set(payload) not in ({"command", "value"}, {"command", "value", "command_id"}):
+    if not isinstance(payload, dict) or set(payload) not in (
+        {"command", "value"},
+        {"command", "value", "command_id"},
+    ):
         raise ValueError("Expected command and value")
 
-    command, value = payload["command"], payload["value"]
+    command = payload["command"]
+    value = payload["value"]
 
     validate_command(device_id, command, value)
+
     if "command_id" in payload:
         validate_uuid(payload["command_id"])
 
@@ -149,6 +184,7 @@ def parse_device_command(device_id: str, payload: object) -> tuple[str, bool]:
 def validate_uuid(value: object) -> None:
     if type(value) is not str:
         raise ValueError("Expected UUID string")
+
     try:
         if str(UUID(value)) != value:
             raise ValueError("Expected canonical UUID string")
@@ -158,63 +194,120 @@ def validate_uuid(value: object) -> None:
 
 def parse_actuator_status(payload: object) -> dict:
     """Validate live evidence, keeping legacy boolean reports uncorrelated."""
+
     if type(payload) is bool:
         return {"value": payload}
-    fields = {"value", "report_id", "session_id", "sequence", "command_id", "environment_sync"}
+
+    fields = {
+        "value",
+        "report_id",
+        "session_id",
+        "sequence",
+        "command_id",
+        "environment_sync",
+    }
+
     if type(payload) is not dict or set(payload) != fields:
         raise ValueError("Invalid actuator status fields")
-    if type(payload["value"]) is not bool or type(payload["sequence"]) is not int or payload["sequence"] <= 0:
+
+    if (
+        type(payload["value"]) is not bool
+        or type(payload["sequence"]) is not int
+        or payload["sequence"] <= 0
+    ):
         raise ValueError("Invalid actuator status value or sequence")
-    if type(payload["environment_sync"]) is not str or payload["environment_sync"] not in ("pending", "synced"):
+
+    if (
+        type(payload["environment_sync"]) is not str
+        or payload["environment_sync"] not in ("pending", "synced")
+    ):
         raise ValueError("Invalid Environment sync state")
+
     for field in ("report_id", "session_id"):
         validate_uuid(payload[field])
+
     if payload["command_id"] is not None:
         validate_uuid(payload["command_id"])
+
     return dict(payload)
 
 
 def _check_registry() -> None:
     """Fail at startup if any configured device has invalid rules."""
 
-    # any(...) is true if at least one registry entry violates the rule.
-    if any(spec.metric not in _SUPPORTED_SENSOR_METRICS or spec.commands
-           for spec in DEVICE_REGISTRY.values() if spec.kind == "sensor"):
-        raise RuntimeError("Sensor registry entries need a supported metric and no commands")
+    for device_id, spec in DEVICE_REGISTRY.items():
+        if not spec.display_name or not spec.device_type:
+            raise RuntimeError(f"Missing device metadata for {device_id}")
 
-    if any(spec.metric is not None or set(spec.commands) != {"set_power"}
-           or spec.commands["set_power"].value_type is not bool
-           or spec.commands["set_power"].allowed_values != (False, True)
-           or any(type(value) is not bool for value in spec.commands["set_power"].allowed_values)
-           for spec in DEVICE_REGISTRY.values() if spec.kind == "actuator"):
-        raise RuntimeError("Actuators must support set_power with true and false")
+        if spec.kind == "sensor":
+            if (
+                spec.metric not in _SUPPORTED_SENSOR_METRICS
+                or spec.commands
+            ):
+                raise RuntimeError(
+                    "Sensor registry entries need a supported metric and no commands"
+                )
 
+        elif spec.kind == "actuator":
+            command = spec.commands.get("set_power")
 
-# Module-level code runs when Python imports this file. A bad registry therefore
-# stops the service at startup instead of causing confusing message errors later.
-_check_registry()
+            if (
+                spec.metric is not None
+                or set(spec.commands) != {"set_power"}
+                or command.value_type is not bool
+                or command.allowed_values != (False, True)
+                or any(type(value) is not bool for value in command.allowed_values)
+            ):
+                raise RuntimeError(
+                    "Actuators must support set_power with true and false"
+                )
 
 
 def catalogue_entry(device_id: str) -> dict:
     """Serialise capabilities from trusted provisioning, never browser input."""
+
     from configurations.room_layout import DEVICE_ROOMS
+
     spec = DEVICE_REGISTRY[device_id]
-    sensor_types = {"temperature": "temperature_sensor", "pm25": "pm25_sensor",
-                    "smoke": "smoke_sensor", "leak": "gas_leak_sensor"}
-    device_type = (sensor_types[spec.metric] if spec.kind == "sensor" else
-                   "air_conditioner" if device_id.startswith("ac") else "fan")
-    entry = dict(device_id=device_id, kind=spec.kind, device_type=device_type,
-                 metric=spec.metric, commands={name: list(command.allowed_values)
-                                             for name, command in spec.commands.items()},
-                 room=DEVICE_ROOMS[device_id])
+
+    entry = dict(
+        device_id=device_id,
+        kind=spec.kind,
+        device_type=spec.device_type,
+        display_name=spec.display_name,
+        metric=spec.metric,
+        commands={
+            name: list(command.allowed_values)
+            for name, command in spec.commands.items()
+        },
+        room=DEVICE_ROOMS[device_id],
+    )
+
     if spec.kind == "sensor":
-        entry["interval_seconds"] = {"temperature": 10, "pm25": 20, "smoke": 30, "leak": 30}[spec.metric]
+        entry["interval_seconds"] = {
+            "temperature": 10,
+            "humidity": 20,
+            "door": 5,
+            "communication": 10,
+        }[spec.metric]
+
         if spec.metric == "temperature":
-            entry.update(min=18.0, max=50.0, unit="C")
-        elif spec.metric == "pm25":
-            entry.update(min=0, max=100, unit=None)
+            entry.update(min=-30.0, max=50.0, unit="C")
+
+        elif spec.metric == "humidity":
+            entry.update(min=0, max=100, unit="%RH")
+
+        elif spec.metric == "door":
+            entry.update(unit=None)
+
+        elif spec.metric == "communication":
+            entry.update(unit=None)
+
     return entry
 
 
+_check_registry()
+
 from configurations.room_layout import validate_layout
+
 validate_layout(DEVICE_REGISTRY)

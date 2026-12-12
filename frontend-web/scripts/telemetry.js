@@ -1,12 +1,23 @@
-﻿import {get, history} from './http.js';
-import {escapeHtml as esc, timeMarkup} from './common.js';
+﻿import { get, history } from './http.js';
+import { escapeHtml as esc, timeMarkup } from './common.js';
 
+// Refrigerated-container Boolean sensors.
 const sensors = [
-  ['sm1', 'smoke'],
-  ['sm2', 'smoke'],
-  ['gl1', 'leak'],
-  ['gl2', 'leak']
+  ['sm1', 'door'],
+  ['sm2', 'door'],
+  ['gl1', 'communication'],
+  ['gl2', 'communication']
 ];
+
+const SENSOR_LABELS = {
+  door: 'Container door',
+  communication: 'Communication monitor'
+};
+
+const METRIC_LABELS = {
+  temperature: 'Container temperature',
+  humidity: 'Container humidity'
+};
 
 const state = document.querySelector('#state');
 const controls = document.querySelector('#controls');
@@ -14,15 +25,33 @@ const windowSelect = document.querySelector('#window');
 
 const INTERVAL_MINUTES = 12;
 const REFRESH_INTERVAL = 12 * 60 * 1000;
+const SENSOR_FRESHNESS_MS = 90000;
 
 let refreshing = false;
+
+/** Format Boolean values using container terminology. */
+function booleanLabel(metric, value) {
+  if (metric === 'door') {
+    return value ? 'Open' : 'Closed';
+  }
+
+  if (metric === 'communication') {
+    return value ? 'Connected' : 'Disconnected';
+  }
+
+  return String(value);
+}
 
 /** Generate markers at 12-minute intervals. */
 function intervalMarkers(start, end, top, bottom, labelY) {
   const duration = (end - start) / 60000;
   const markers = [];
 
-  for (let minutes = 0; minutes < duration; minutes += INTERVAL_MINUTES) {
+  for (
+    let minutes = 0;
+    minutes < duration;
+    minutes += INTERVAL_MINUTES
+  ) {
     markers.push(minutes);
   }
 
@@ -49,7 +78,7 @@ function intervalMarkers(start, end, top, bottom, labelY) {
   }).join('');
 }
 
-/** Draw numeric readings. */
+/** Draw numeric telemetry charts. */
 function chart(rows, metric, start, end) {
   const data = rows.filter(
     r => r.metric === metric && r.numeric_value != null
@@ -64,7 +93,8 @@ function chart(rows, metric, start, end) {
   let min = Math.min(...values);
   let max = Math.max(...values);
 
-  if (metric === 'pm25') {
+  // Humidity is measured on a 0–100 %RH scale.
+  if (metric === 'humidity') {
     min = Math.min(0, min);
     max = Math.max(100, max);
   }
@@ -107,6 +137,7 @@ function chart(rows, metric, start, end) {
         stroke-width="2"
         points="${points.map(r => `${x(r)},${y(r)}`).join(' ')}"
       />
+
       ${points.map(r => `
         <circle
           cx="${x(r)}"
@@ -116,6 +147,7 @@ function chart(rows, metric, start, end) {
         >
           <title>
             ${esc(id)}: ${esc(r.numeric_value)}
+            ${esc(r.unit || '')}
             at ${esc(r.observed_at)}
           </title>
         </circle>
@@ -123,10 +155,11 @@ function chart(rows, metric, start, end) {
     `;
   }).join('');
 
-  const unit = metric === 'pm25'
-    ? 'Simulator scale (0 to 100)'
-    : [...new Set(data.map(r => r.unit).filter(Boolean))]
-        .join(', ') || 'Temperature';
+  const unit = metric === 'humidity'
+    ? '%RH'
+    : '°C';
+
+  const label = METRIC_LABELS[metric] || metric;
 
   return `
     <p>${esc(unit)}</p>
@@ -134,10 +167,13 @@ function chart(rows, metric, start, end) {
     <svg
       viewBox="0 0 580 220"
       role="img"
-      aria-label="${esc(metric)} readings over selected time range"
+      aria-label="${esc(label)} readings over selected time range"
     >
-      <path d="M45 25 V180 H560"
-        fill="none" stroke="#777"/>
+      <path
+        d="M45 25 V180 H560"
+        fill="none"
+        stroke="#777"
+      />
 
       ${grid}
 
@@ -158,34 +194,65 @@ function chart(rows, metric, start, end) {
   `;
 }
 
-/** Show latest Boolean sensor readings. */
+/** Show latest Boolean container sensor readings. */
 function cards(latest, now) {
   return sensors.map(([id, metric]) => {
     const r = latest.find(
       v => v.device_id === id && v.metric === metric
     );
 
-    const fresh = r &&
-      typeof r.boolean_value === 'boolean' &&
-      now - new Date(r.observed_at) <= 90000;
+    const observedTime = r
+      ? new Date(r.observed_at).getTime()
+      : NaN;
 
-    const value = fresh ? String(r.boolean_value) : 'unknown';
+    const age = now.getTime() - observedTime;
+
+    const fresh =
+      r &&
+      typeof r.boolean_value === 'boolean' &&
+      Number.isFinite(observedTime) &&
+      age >= 0 &&
+      age <= SENSOR_FRESHNESS_MS;
+
+    const value = fresh
+      ? booleanLabel(metric, r.boolean_value)
+      : 'Unknown';
+
+    let statusClass = 'unknown';
+
+    if (fresh) {
+      if (metric === 'door') {
+        statusClass = r.boolean_value
+          ? 'door-open'
+          : 'door-closed';
+      } else if (metric === 'communication') {
+        statusClass = r.boolean_value
+          ? 'communication-connected'
+          : 'communication-disconnected';
+      }
+    }
 
     return `
       <article>
-        <p class="eyebrow">${esc(metric)} / ${esc(id)}</p>
-        <strong class="status ${value}">${value}</strong>
+        <p class="eyebrow">
+          ${esc(SENSOR_LABELS[metric])} / ${esc(id)}
+        </p>
+
+        <strong class="status ${statusClass}">
+          ${esc(value)}
+        </strong>
+
         <p>
-          ${r
+          ${fresh
             ? `Observed ${timeMarkup(r.observed_at)}`
-            : 'No observation yet'}
+            : 'No recent observation'}
         </p>
       </article>
     `;
   }).join('');
 }
 
-/** Draw Boolean sensor timelines. */
+/** Draw door and communication Boolean timelines. */
 function timelines(rows, start, end) {
   return sensors.map(([id, metric]) => {
     const points = rows
@@ -198,9 +265,14 @@ function timelines(rows, start, end) {
         new Date(a.observed_at) - new Date(b.observed_at)
       );
 
+    const label = SENSOR_LABELS[metric];
+
     if (!points.length) {
       return `
-        <p><strong>${esc(id)}</strong>: no readings in this window.</p>
+        <p>
+          <strong>${esc(label)} / ${esc(id)}</strong>:
+          no readings in this window.
+        </p>
       `;
     }
 
@@ -220,7 +292,11 @@ function timelines(rows, start, end) {
     const duration = (end - start) / 60000;
     const markers = [];
 
-    for (let minutes = 0; minutes < duration; minutes += INTERVAL_MINUTES) {
+    for (
+      let minutes = 0;
+      minutes < duration;
+      minutes += INTERVAL_MINUTES
+    ) {
       markers.push(minutes);
     }
 
@@ -237,6 +313,7 @@ function timelines(rows, start, end) {
           stroke-dasharray="3 3"
           opacity="0.5"
         />
+
         <text
           x="${markerX}" y="95"
           text-anchor="middle"
@@ -246,31 +323,50 @@ function timelines(rows, start, end) {
       `;
     }).join('');
 
+    const trueLabel = metric === 'door'
+      ? 'Open'
+      : 'Connected';
+
+    const falseLabel = metric === 'door'
+      ? 'Closed'
+      : 'Disconnected';
+
     return `
       <div class="timeline">
-        <strong>${esc(id)} / ${esc(metric)}</strong>
+        <strong>${esc(label)} / ${esc(id)}</strong>
 
-        <svg viewBox="0 0 570 105" role="img"
-          aria-label="${esc(id)} Boolean step timeline">
+        <svg
+          viewBox="0 0 570 105"
+          role="img"
+          aria-label="${esc(label)} state timeline for ${esc(id)}"
+        >
+          <text x="0" y="24">${trueLabel}</text>
+          <text x="0" y="64">${falseLabel}</text>
 
-          <text x="0" y="24">true</text>
-          <text x="0" y="64">false</text>
-
-          <path d="M50 20 H550 M50 60 H550" stroke="#ddd"/>
+          <path
+            d="M50 20 H550 M50 60 H550"
+            stroke="#ddd"
+          />
 
           ${markerMarkup}
 
           <path
             d="${path}"
             fill="none"
-            stroke="#e5494a"
+            stroke="#287a9c"
             stroke-width="3"
           />
 
           ${points.map(r => `
-            <circle cx="${x(r)}" cy="${y(r)}" r="3">
+            <circle
+              cx="${x(r)}"
+              cy="${y(r)}"
+              r="3"
+              fill="#287a9c"
+            >
               <title>
-                ${esc(r.boolean_value)} at ${esc(r.observed_at)}
+                ${esc(booleanLabel(metric, r.boolean_value))}
+                at ${esc(r.observed_at)}
               </title>
             </circle>
           `).join('')}
@@ -292,7 +388,7 @@ async function refresh() {
   }
 
   refreshing = true;
-  state.textContent = 'Loading telemetry...';
+  state.textContent = 'Loading container telemetry...';
 
   const end = new Date();
 
@@ -309,8 +405,9 @@ async function refresh() {
     document.querySelector('#temperature').innerHTML =
       chart(rows, 'temperature', start, end);
 
+    // Keep the existing HTML ID #pm25 for compatibility.
     document.querySelector('#pm25').innerHTML =
-      chart(rows, 'pm25', start, end);
+      chart(rows, 'humidity', start, end);
 
     document.querySelector('#cards').innerHTML =
       cards(latest.items, end);
@@ -320,11 +417,11 @@ async function refresh() {
 
     state.textContent = rows.length
       ? `Showing ${rows.length} readings from the last ${selectedMinutes} minutes.`
-      : `No history in the last ${selectedMinutes} minutes.`;
+      : `No telemetry history in the last ${selectedMinutes} minutes.`;
 
   } catch (error) {
     state.textContent =
-      `Unable to load telemetry: ${error.message}`;
+      `Unable to load container telemetry: ${error.message}`;
   } finally {
     refreshing = false;
   }

@@ -373,3 +373,26 @@
 #shipments #shipment-stale-alert:empty {
   display: none;
 }
+/* Refrigerated container monitoring status colors */
+
+/* Door status */
+.status.door-open {
+  color: #ad2021;
+}
+
+.status.door-closed {
+  color: #286b49;
+}
+
+/* Communication status */
+.status.communication-connected {
+  color: #286b49;
+}
+
+.status.communication-disconnected {
+  color: #ad2021;
+}
+
+.status.unknown {
+  color: #665c3b;
+}

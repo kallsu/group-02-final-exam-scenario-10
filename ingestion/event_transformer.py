@@ -3,8 +3,8 @@ from dataclasses import dataclass
 from datetime import datetime, timezone
 from decimal import Decimal
 from uuid import UUID
-from door_events import is_door_event, validate_door, transform_door
 
+from door_events import is_door_event, validate_door, transform_door
 from telemetry_event import TelemetryEvent
 
 
@@ -42,6 +42,7 @@ class EventTransformer:
 
     def validate(self, raw):
         """Dispatch validation based on the incoming event format."""
+
         if not isinstance(raw, dict):
             raise ValueError("Expected an event dictionary")
 
@@ -60,7 +61,8 @@ class EventTransformer:
         return self.validate_shipment(raw)
 
     def validate_iot(self, raw):
-        """Validate existing Gateway telemetry envelopes."""
+        """Validate Gateway telemetry for refrigerated-shipment sensors."""
+
         if not isinstance(raw, dict) or raw.get("type") != "telemetry":
             raise ValueError("Expected a telemetry envelope")
 
@@ -74,7 +76,8 @@ class EventTransformer:
                 UUID(str(raw["trace_id"]))
 
             device, metric, value, timestamp = (
-                raw[k] for k in ("device_id", "metric", "value", "timestamp")
+                raw[key]
+                for key in ("device_id", "metric", "value", "timestamp")
             )
 
             if not isinstance(device, str) or not device.strip():
@@ -87,38 +90,78 @@ class EventTransformer:
 
             datetime.fromtimestamp(timestamp, timezone.utc)
 
-            if metric in ("temperature", "pm25"):
+            # Numeric refrigerated-shipment measurements
+            if metric in ("temperature", "humidity"):
+
                 if type(value) not in (int, float) or not math.isfinite(value):
-                    raise ValueError("numeric metric requires a finite number")
-            elif metric in ("smoke", "leak"):
+                    raise ValueError(
+                        "Numeric metric requires a finite number"
+                    )
+
+                expected_unit = (
+                    "C" if metric == "temperature" else "%RH"
+                )
+
+                if raw.get("unit") != expected_unit:
+                    raise ValueError(
+                        f"{metric} requires unit {expected_unit}"
+                    )
+
+                if metric == "humidity" and not 0 <= value <= 100:
+                    raise ValueError(
+                        "Humidity must be between 0 and 100"
+                    )
+
+            # Boolean refrigerated-shipment measurements
+            elif metric in ("door", "communication"):
+
                 if type(value) is not bool:
-                    raise ValueError("Boolean metric requires a Boolean value")
+                    raise ValueError(
+                        "Boolean metric requires a Boolean value"
+                    )
+
+                if "unit" in raw:
+                    raise ValueError(
+                        "Boolean metrics must not include a unit"
+                    )
+
             else:
                 raise ValueError("Unknown metric")
 
-            if raw.get("unit") is not None and not isinstance(raw["unit"], str):
-                raise ValueError("unit must be a string or null")
-
         except (KeyError, TypeError, OverflowError, OSError) as exc:
             raise ValueError("Invalid telemetry envelope") from exc
-        
+
     def _shipment_fields(self, raw):
+        """Extract the shipment sensor field, value, and unit."""
+
         if any(key in raw for key in ("sensor_field", "value", "unit")):
             return raw["sensor_field"], raw["value"], raw["unit"]
 
         fields = [
-            ("container_temperature_deg_c", "container_temperature", "deg C"),
-            ("container_humidity_pct_rh", "container_humidity", "%RH"),
+            (
+                "container_temperature_deg_c",
+                "container_temperature",
+                "deg C",
+            ),
+            (
+                "container_humidity_pct_rh",
+                "container_humidity",
+                "%RH",
+            ),
         ]
 
-        present = [item for item in fields if item[0] in raw]
+        present = [
+            item for item in fields
+            if item[0] in raw
+        ]
 
         if len(present) != 1:
             raise ValueError("Expected one shipment sensor reading")
 
         key, sensor_field, unit = present[0]
+
         return sensor_field, raw[key], unit
-        
+
     def validate_shipment(self, raw):
         """Validate numeric and destination shipment events."""
 
@@ -127,8 +170,13 @@ class EventTransformer:
 
         try:
             for field in ("event_id", "run_id", "device_id"):
-                if not isinstance(raw[field], str) or not raw[field].strip():
-                    raise ValueError(f"{field} must be a non-empty string")
+                if (
+                    not isinstance(raw[field], str)
+                    or not raw[field].strip()
+                ):
+                    raise ValueError(
+                        f"{field} must be a non-empty string"
+                    )
 
             sensor_field, value, unit = self._shipment_fields(raw)
 
@@ -145,30 +193,45 @@ class EventTransformer:
                 raise ValueError("Invalid shipment measurement unit")
 
             if sensor_field == "destination_code":
-                if not isinstance(value, str) or not value.strip():
-                    raise ValueError("Destination code must be a non-empty string")
 
-            elif type(value) not in (int, float) or not math.isfinite(value):
-                raise ValueError("Shipment value must be a finite number")
+                if not isinstance(value, str) or not value.strip():
+                    raise ValueError(
+                        "Destination code must be a non-empty string"
+                    )
+
+            elif (
+                type(value) not in (int, float)
+                or not math.isfinite(value)
+            ):
+                raise ValueError(
+                    "Shipment value must be a finite number"
+                )
 
             if not isinstance(raw["timestamp"], str):
-                raise ValueError("Shipment timestamp must be an ISO date string")
+                raise ValueError(
+                    "Shipment timestamp must be an ISO date string"
+                )
 
             timestamp = datetime.fromisoformat(
                 raw["timestamp"].replace("Z", "+00:00")
             )
 
             if timestamp.tzinfo is None:
-                raise ValueError("Shipment timestamp must include a timezone")
+                raise ValueError(
+                    "Shipment timestamp must include a timezone"
+                )
 
         except KeyError as exc:
-            raise ValueError(f"Missing shipment field: {exc}") from exc
+            raise ValueError(
+                f"Missing shipment field: {exc}"
+            ) from exc
 
         except (TypeError, OverflowError) as exc:
             raise ValueError("Invalid shipment event") from exc
-        
+
     def validate_shipment_state(self, raw):
         """Validate shipment communication-state events."""
+
         if not isinstance(raw, dict):
             raise ValueError("Expected a shipment state event")
 
@@ -179,28 +242,43 @@ class EventTransformer:
                 "device_id",
                 "shipment_id",
             ):
-                if not isinstance(raw[field], str) or not raw[field].strip():
-                    raise ValueError(f"{field} must be a non-empty string")
+                if (
+                    not isinstance(raw[field], str)
+                    or not raw[field].strip()
+                ):
+                    raise ValueError(
+                        f"{field} must be a non-empty string"
+                    )
 
             if raw["link_state"] not in ("fresh", "stale"):
-                raise ValueError("link_state must be fresh or stale")
+                raise ValueError(
+                    "link_state must be fresh or stale"
+                )
 
             for field in ("timestamp", "last_state_time"):
+
                 if not isinstance(raw[field], str):
-                    raise ValueError(f"{field} must be an ISO date string")
+                    raise ValueError(
+                        f"{field} must be an ISO date string"
+                    )
 
                 parsed = datetime.fromisoformat(
                     raw[field].replace("Z", "+00:00")
                 )
 
                 if parsed.tzinfo is None:
-                    raise ValueError(f"{field} must include a timezone")
+                    raise ValueError(
+                        f"{field} must include a timezone"
+                    )
 
         except (KeyError, TypeError, ValueError) as exc:
-            raise ValueError("Invalid shipment state event") from exc
+            raise ValueError(
+                "Invalid shipment state event"
+            ) from exc
 
     def validate_shipment_release(self, raw):
         """Validate shipment release-authorization events."""
+
         if not isinstance(raw, dict):
             raise ValueError("Expected a shipment release event")
 
@@ -213,24 +291,36 @@ class EventTransformer:
                 "authorised_destination",
                 "role",
             ):
-                if not isinstance(raw[field], str) or not raw[field].strip():
-                    raise ValueError(f"{field} must be a non-empty string")
+                if (
+                    not isinstance(raw[field], str)
+                    or not raw[field].strip()
+                ):
+                    raise ValueError(
+                        f"{field} must be a non-empty string"
+                    )
 
             if not isinstance(raw["timestamp"], str):
-                raise ValueError("timestamp must be an ISO date string")
+                raise ValueError(
+                    "timestamp must be an ISO date string"
+                )
 
             timestamp = datetime.fromisoformat(
                 raw["timestamp"].replace("Z", "+00:00")
             )
 
             if timestamp.tzinfo is None:
-                raise ValueError("timestamp must include a timezone")
+                raise ValueError(
+                    "timestamp must include a timezone"
+                )
 
         except (KeyError, TypeError, ValueError) as exc:
-            raise ValueError("Invalid shipment release event") from exc
+            raise ValueError(
+                "Invalid shipment release event"
+            ) from exc
 
     def transform(self, raw):
         """Convert an event into its appropriate database representation."""
+
         if not isinstance(raw, dict):
             raise ValueError("Expected an event dictionary")
 
@@ -249,22 +339,32 @@ class EventTransformer:
         return self.transform_shipment(raw)
 
     def transform_iot(self, raw):
-        """Convert existing IoT telemetry without changing its behaviour."""
-        metric, value = raw["metric"], raw["value"]
+        """Convert refrigerated-shipment IoT telemetry into a database event."""
+
+        metric = raw["metric"]
+        value = raw["value"]
+
+        numeric_metrics = ("temperature", "humidity")
+        boolean_metrics = ("door", "communication")
 
         return TelemetryEvent(
             event_id=UUID(raw["event_id"]),
             device_id=raw["device_id"],
             metric=metric,
             observed_at=datetime.fromtimestamp(
-                raw["timestamp"], timezone.utc
+                raw["timestamp"],
+                timezone.utc,
             ),
             numeric_value=(
                 Decimal(str(value))
-                if metric in ("temperature", "pm25")
+                if metric in numeric_metrics
                 else None
             ),
-            boolean_value=value if metric in ("smoke", "leak") else None,
+            boolean_value=(
+                value
+                if metric in boolean_metrics
+                else None
+            ),
             unit=raw.get("unit"),
             raw_event=raw,
         )
@@ -275,7 +375,12 @@ class EventTransformer:
         sensor_field, value, unit = self._shipment_fields(raw)
 
         is_destination = sensor_field == "destination_code"
-        numeric_value = None if is_destination else Decimal(str(value))
+
+        numeric_value = (
+            None
+            if is_destination
+            else Decimal(str(value))
+        )
 
         observed_at = datetime.fromisoformat(
             raw["timestamp"].replace("Z", "+00:00")
@@ -286,16 +391,25 @@ class EventTransformer:
         if is_destination:
             status = "destination_observed"
 
-        elif sensor_field == "container_temperature" and numeric_value > Decimal("8"):
+        elif (
+            sensor_field == "container_temperature"
+            and numeric_value > Decimal("8")
+        ):
             status = "refrigeration_required"
 
-        elif sensor_field == "container_humidity" and numeric_value > Decimal("70"):
+        elif (
+            sensor_field == "container_humidity"
+            and numeric_value > Decimal("70")
+        ):
             status = "dehumidification_required"
 
         return {
             "event_id": raw["event_id"],
             "run_id": raw["run_id"],
-            "shipment_id": raw.get("shipment_id", raw["device_id"]),
+            "shipment_id": raw.get(
+                "shipment_id",
+                raw["device_id"],
+            ),
             "device_id": raw["device_id"],
             "sensor_field": sensor_field,
             "numeric_value": numeric_value,
@@ -308,6 +422,7 @@ class EventTransformer:
 
     def transform_shipment_state(self, raw):
         """Convert shipment state into a separate state-history record."""
+
         return ShipmentStateEvent(
             event_id=raw["event_id"],
             run_id=raw["run_id"],
@@ -325,10 +440,14 @@ class EventTransformer:
 
     def transform_shipment_release(self, raw):
         """Convert release authorization into a separate event record."""
+
         return ShipmentReleaseAuthorizationEvent(
             event_id=raw["event_id"],
             run_id=raw["run_id"],
-            shipment_id=raw.get("shipment_id", raw["device_id"]),
+            shipment_id=raw.get(
+                "shipment_id",
+                raw["device_id"],
+            ),
             device_id=raw["device_id"],
             destination_code=raw["destination_code"],
             authorised_destination=raw["authorised_destination"],
