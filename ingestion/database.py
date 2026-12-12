@@ -116,7 +116,7 @@ class Database:
                 unit,
                 observed_at,
                 processing_status,
-                raw_payload
+                raw_payload,
                 text_value
             )
             VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
