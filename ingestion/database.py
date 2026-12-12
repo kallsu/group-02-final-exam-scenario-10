@@ -158,8 +158,8 @@ class Database:
             raw["event_id"],
             raw["run_id"],
             raw["device_id"],
-            raw.get("sensor_field", "link_state"),
-            Jsonb(raw),
+            raw.get("sensor_field")
+            or ("door_status" if "door_status" in raw else "link_state"),            Jsonb(raw),
         )
 
         with self.pool.connection() as conn:
@@ -232,3 +232,57 @@ class Database:
         with self.pool.connection() as conn:
             result = conn.execute(query, values)
             return result.rowcount == 1
+        
+    def insert_shipment_door(self, event):
+        """Store a door event and, when needed, its alarm event atomically."""
+        door_query = """
+            INSERT INTO shipment_door_events (
+                event_id, run_id, shipment_id, device_id, door_status,
+                arrival_authorised, alarm_required, observed_at, raw_payload
+            )
+            VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s)
+            ON CONFLICT (event_id) DO NOTHING
+        """
+
+        alarm_query = """
+            INSERT INTO shipment_alarm_events (
+                alarm_event_id, source_event_id, run_id, shipment_id,
+                device_id, reason, alarm_state, observed_at
+            )
+            VALUES (%s, %s, %s, %s, %s, %s, %s, %s)
+            ON CONFLICT (source_event_id) DO NOTHING
+        """
+
+        with self.pool.connection() as conn:
+            result = conn.execute(
+                door_query,
+                (
+                    event.event_id,
+                    event.run_id,
+                    event.shipment_id,
+                    event.device_id,
+                    event.door_status,
+                    event.arrival_authorised,
+                    event.alarm_required,
+                    event.observed_at,
+                    Jsonb(event.raw_payload),
+                ),
+            )
+            inserted = result.rowcount == 1
+
+            if inserted and event.alarm_required:
+                conn.execute(
+                    alarm_query,
+                    (
+                        f"alarm-{event.event_id}",
+                        event.event_id,
+                        event.run_id,
+                        event.shipment_id,
+                        event.device_id,
+                        "unexpected_door_open",
+                        "requested",
+                        event.observed_at,
+                    ),
+                )
+
+        return inserted

@@ -61,3 +61,37 @@ CREATE TABLE IF NOT EXISTS shipment_release_authorizations (
 
 CREATE INDEX IF NOT EXISTS ix_shipment_release_authorizations
     ON shipment_release_authorizations (shipment_id, observed_at DESC);
+
+
+-- Issue #14: door status and unexpected-opening alarm events
+
+CREATE TABLE IF NOT EXISTS shipment_door_events (
+    event_id TEXT PRIMARY KEY,
+    run_id TEXT NOT NULL,
+    shipment_id TEXT NOT NULL,
+    device_id TEXT NOT NULL,
+    door_status TEXT NOT NULL
+        CHECK (door_status IN ('open', 'closed')),
+    arrival_authorised BOOLEAN NOT NULL,
+    alarm_required BOOLEAN NOT NULL,
+    observed_at TIMESTAMPTZ NOT NULL,
+    raw_payload JSONB NOT NULL,
+    received_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+CREATE INDEX IF NOT EXISTS ix_shipment_door_latest
+    ON shipment_door_events (shipment_id, observed_at DESC);
+
+
+CREATE TABLE IF NOT EXISTS shipment_alarm_events (
+    alarm_event_id TEXT PRIMARY KEY,
+    source_event_id TEXT NOT NULL UNIQUE
+        REFERENCES shipment_door_events (event_id),
+    run_id TEXT NOT NULL,
+    shipment_id TEXT NOT NULL,
+    device_id TEXT NOT NULL,
+    reason TEXT NOT NULL,
+    alarm_state TEXT NOT NULL DEFAULT 'requested',
+    observed_at TIMESTAMPTZ NOT NULL,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);

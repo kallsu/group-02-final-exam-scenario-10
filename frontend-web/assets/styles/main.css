@@ -315,4 +315,20 @@
     grid-template-columns: minmax(0, 1fr) !important;
   }
 }
+/* Issue #14 - Door status and alarm */
+#shipments .shipment-door-alert {
+  margin: 0 0 12px;
+  padding: 12px;
+  border-left: 4px solid #ad2021;
+  border-radius: 4px;
+  background: #fdeeee;
+  color: #7a1516;
+}
 
+#shipments tr.shipment-row-stale td {
+  background: #fdf3f3;
+}
+
+#shipments h4 {
+  margin: 16px 0 8px;
+}
