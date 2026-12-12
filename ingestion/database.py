@@ -154,12 +154,28 @@ class Database:
             RETURNING event_id
         """
 
+        sensor_field = raw.get("sensor_field")
+        
+        if not sensor_field:
+            if "authorised_destination" in raw or "destination_code" in raw:
+                sensor_field = "destination_code"
+            elif "link_state" in raw:
+                sensor_field = "link_state"
+            elif "door_status" in raw:
+                sensor_field = "door_status"
+            elif "container_temperature_deg_c" in raw:
+                sensor_field = "container_temperature"
+            elif "container_humidity_pct_rh" in raw:
+                sensor_field = "container_humidity"
+            else:
+                raise ValueError("Unknown shipment sensor field")
+        
         values = (
             raw["event_id"],
             raw["run_id"],
             raw["device_id"],
-            raw.get("sensor_field")
-            or ("door_status" if "door_status" in raw else "link_state"),            Jsonb(raw),
+            sensor_field,
+            Jsonb(raw),
         )
 
         with self.pool.connection() as conn:
