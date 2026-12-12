@@ -52,7 +52,7 @@ class ActuatorApiTests(unittest.TestCase):
         self.service = ActuatorService(self.registration, self.transport, clock=lambda: self.now,
                                        utcnow=lambda: datetime(2026, 1, 1, tzinfo=timezone.utc))
         self.client = TestClient(Application(repository=Mock(), registration_service=self.registration,
-                                            actuator_service=self.service).app)
+                                            actuator_service=self.service).app, headers={"X-Demo-Role": "operator"})
         self.session = str(uuid4())
 
     def report(self, value=False, sequence=1, command_id=None, **changes):
@@ -64,6 +64,14 @@ class ActuatorApiTests(unittest.TestCase):
 
     def state(self):
         return self.service.actuators()["actuators"][0]
+
+    def test_http_command_without_operator_role_is_refused(self):
+        body = {"command": "set_power", "value": False}
+        for role in ("", "viewer"):
+            response = self.client.post("/api/v1/actuators/ac1/commands", json=body,
+                                        headers={"X-Demo-Role": role})
+            self.assertEqual(response.status_code, 403)
+        self.assertEqual(self.transport.published, [])
 
     def test_http_exact_bool_validation_unknown_sensor_and_unregistered(self):
         for body in ({}, {"command": "set_power", "value": 0},

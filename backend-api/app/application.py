@@ -38,6 +38,9 @@ from app.services.door_service import DoorService
 from app.routes.door_routes import DoorRoutes
 from app.services.door_alarm_dispatcher import DoorAlarmDispatcher
 
+from app.services.shipment_command_service import ShipmentCommandService
+from app.routes.shipment_command_routes import ShipmentCommandRoutes
+
 
 class Application:
     """Compose the API and translate errors into safe HTTP responses."""
@@ -118,6 +121,10 @@ class Application:
             actuator_service=self.actuator_service,
             device_id="f2",
         )
+        
+        self.shipment_command_service = ShipmentCommandService(
+            self.actuator_service
+        )
 
         # Do not start a real database-backed dispatcher in injected unit tests.
         self._start_door_alarm_dispatcher = repository is None
@@ -140,6 +147,9 @@ class Application:
         )
         self.app.include_router(
             ActuatorRoutes(self.actuator_service).router
+        )
+        self.app.include_router(
+            ShipmentCommandRoutes(self.shipment_command_service).router
         )
         self.app.include_router(
             PersonalAccessRoutes(self.personal_service).router

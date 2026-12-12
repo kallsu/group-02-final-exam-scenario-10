@@ -1,4 +1,6 @@
-from fastapi import APIRouter, Body
+from fastapi import APIRouter, Body, Header
+
+from app.entities.actuator import ActuatorError
 
 
 class ActuatorRoutes:
@@ -11,5 +13,9 @@ class ActuatorRoutes:
     def actuators(self):
         return self.service.actuators()
 
-    def command(self, device_id: str, payload: object = Body(...)):
+    def command(self, device_id: str, payload: object = Body(...),
+                x_demo_role: str | None = Header(default=None)):
+        # Demo check only: the caller supplies the role.
+        if x_demo_role != "operator":
+            raise ActuatorError(403, "forbidden", "This role is not authorised to command actuators.")
         return self.service.command(device_id, payload)

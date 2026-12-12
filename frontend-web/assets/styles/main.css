@@ -396,3 +396,85 @@
 .status.unknown {
   color: #665c3b;
 }
+/* Final responsive fix - keep this LAST in main.css */
+html,
+body {
+  max-width: 100%;
+  overflow-x: hidden;
+}
+
+@media screen and (max-width: 800px) {
+  .layout {
+    display: block;
+    width: 100%;
+  }
+
+  nav[aria-label="Features"] {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+    width: 100%;
+    padding: 12px;
+    overflow: visible;
+    border-right: 0;
+    border-bottom: 1px solid #e5e5e9;
+  }
+
+  nav[aria-label="Features"] a {
+    display: block;
+    min-width: 0;
+    padding: 10px 8px;
+    text-align: center;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  header {
+    flex-wrap: wrap;
+  }
+
+  header form {
+    flex-wrap: wrap;
+    max-width: 100%;
+  }
+
+  header input {
+    flex: 1 1 140px;
+    width: 100%;
+    min-width: 0;
+  }
+
+  .heading {
+    display: block;
+  }
+
+  .telemetry-info {
+    flex-wrap: wrap;
+  }
+
+  main,
+  section,
+  article,
+  .grid > * {
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  img,
+  svg,
+  table,
+  pre {
+    max-width: 100%;
+  }
+
+  .table-wrap {
+    max-width: 100%;
+    overflow-x: auto;
+  }
+}
+
+@media screen and (max-width: 360px) {
+  nav[aria-label="Features"] {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

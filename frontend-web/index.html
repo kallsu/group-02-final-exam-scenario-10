@@ -236,6 +236,48 @@
       aria-live="polite">
     </div>
   </article>
+
+  <article>
+    <h3>Remote actuator control</h3>
+
+    <p class="notice">
+      Demonstration only. The role field is supplied by the browser
+      and is not production authentication.
+    </p>
+
+    <h4>Current actuator state</h4>
+    <div id="shipment-actuator-state">Loading…</div>
+
+    <form id="shipment-command-form" class="shipment-controls">
+      <div>
+        <label for="shipment-command">Command</label>
+        <select id="shipment-command">
+          <option value="cool">Cool container (refrigeration on)</option>
+          <option value="stop_cooling">Stop cooling (refrigeration off)</option>
+          <option value="dehumidify">Dehumidify (on)</option>
+          <option value="stop_dehumidify">Stop dehumidifying (off)</option>
+          <option value="activate_alarm">Activate door alarm</option>
+          <option value="silence_alarm">Silence door alarm</option>
+        </select>
+      </div>
+
+      <div>
+        <label for="shipment-command-role">Demonstration role</label>
+        <select id="shipment-command-role">
+          <option value="operator">Operator</option>
+          <option value="viewer">Viewer</option>
+        </select>
+      </div>
+
+      <button type="submit">Send command</button>
+    </form>
+
+    <div
+      id="shipment-command-result"
+      role="status"
+      aria-live="polite">
+    </div>
+  </article>
 </section>
 
 </main>
@@ -247,6 +289,8 @@
 <script type="module" src="/scripts/personal-access.js"></script>
 <script type="module" src="/scripts/shipments.js"></script>
 <script type="module" src="/scripts/door.js"></script>
+<script type="module" src="/scripts/commands.js"></script>
+<script type="module" src="/scripts/actuator-state.js"></script>
 
 </body>
 </html>
