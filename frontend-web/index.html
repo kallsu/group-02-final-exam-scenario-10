@@ -1,3 +1,4 @@
+
 <!doctype html>
 <html lang="en">
 <head>
@@ -38,15 +39,15 @@
   </div>
 
   <form id="controls" class="telemetry-info">
-  <label for="window">Time range</label>
-  <div class="time-range-options">
-    <select id="window" name="window">
-      <option value="30">Last 30 minutes</option>
-      <option value="60" selected>Last 60 minutes</option>
-    </select>
-    <small>Automatic refresh every 12 minutes</small>
-  </div>
-</form>
+    <label for="window">Time range</label>
+    <div class="time-range-options">
+      <select id="window" name="window">
+        <option value="30">Last 30 minutes</option>
+        <option value="60" selected>Last 60 minutes</option>
+      </select>
+      <small>Automatic refresh every 12 minutes</small>
+    </div>
+  </form>
 </div>
 
 <section id="registration" aria-labelledby="registration-title">
@@ -162,9 +163,32 @@
 
     <article>
       <h3>Communication status</h3>
-      <p id="shipment-link-state" class="status unknown">Loading…</p>
-      <p>State event ID: <span id="shipment-source">Loading…</span></p>
-      <p>Last state time: <span id="shipment-time">Loading…</span></p>
+
+      <p
+        id="shipment-stale-alert"
+        class="shipment-stale-alert"
+        role="alert"
+        hidden>
+      </p>
+
+      <p id="shipment-link-state" class="status unknown">
+        Loading…
+      </p>
+
+      <p>
+        State event ID:
+        <span id="shipment-source">Loading…</span>
+      </p>
+
+      <p>
+        Last successfully recorded shipment timestamp:
+        <span id="shipment-time">Loading…</span>
+      </p>
+
+      <p>
+        Lock-release status:
+        <strong id="shipment-lock-status">Loading…</strong>
+      </p>
     </article>
   </div>
 
@@ -200,8 +224,11 @@
       </button>
     </form>
 
-    <div id="shipment-release-result"
-      role="status" aria-live="polite"></div>
+    <div
+      id="shipment-release-result"
+      role="status"
+      aria-live="polite">
+    </div>
   </article>
 </section>
 
