@@ -1,3 +1,4 @@
+
 import { get, post } from './http.js';
 import { escapeHtml, timeMarkup } from './common.js';
 
@@ -24,16 +25,35 @@ function renderTelemetry(data) {
   const event = data?.item;
 
   if (!event) {
-    temperatureElement.textContent = 'No numeric shipment readings available.';
+    temperatureElement.innerHTML =
+      '<p>No telemetry readings are available for this shipment.</p>';
     return;
   }
 
   temperatureElement.innerHTML = `
-    <p class="status">${escapeHtml(event.numeric_value)} ${escapeHtml(event.unit)}</p>
-    <p>Metric: ${escapeHtml(event.sensor_field)}</p>
-    <p>Processing status: ${escapeHtml(event.processing_status)}</p>
-    <p>Event ID: <code>${escapeHtml(event.event_id)}</code></p>
-    <p>Observed: ${timeMarkup(event.observed_at)}</p>
+    <dl class="shipment-telemetry">
+      <div class="shipment-reading">
+        <dt>Latest reading</dt>
+        <dd>${escapeHtml(event.numeric_value ?? 'Unavailable')}
+          ${escapeHtml(event.unit ?? '')}</dd>
+      </div>
+      <div>
+        <dt>Sensor metric</dt>
+        <dd>${escapeHtml(event.sensor_field ?? 'Unavailable')}</dd>
+      </div>
+      <div>
+        <dt>Processing status</dt>
+        <dd>${escapeHtml(event.processing_status ?? 'Unavailable')}</dd>
+      </div>
+      <div>
+        <dt>Event ID</dt>
+        <dd><code>${escapeHtml(event.event_id ?? 'Unavailable')}</code></dd>
+      </div>
+      <div>
+        <dt>Observed at</dt>
+        <dd>${timeMarkup(event.observed_at)}</dd>
+      </div>
+    </dl>
   `;
 }
 
@@ -48,34 +68,38 @@ function renderState(data) {
     return;
   }
 
-  const stale = state.link_state !== 'fresh';
+  const isFresh = state.link_state === 'fresh';
 
-  statusElement.textContent = state.link_state.toUpperCase();
-  statusElement.className = `status ${stale ? 'true' : 'false'}`;
+  statusElement.textContent =
+    String(state.link_state ?? 'unknown').toUpperCase();
 
-  sourceElement.innerHTML = `
-    <code>${escapeHtml(state.event_id)}</code>
-  `;
+  statusElement.className = `status ${
+    isFresh ? 'shipment-fresh' : 'shipment-stale'
+  }`;
+
+  sourceElement.innerHTML =
+    `<code>${escapeHtml(state.event_id ?? 'Unavailable')}</code>`;
 
   timestampElement.innerHTML = timeMarkup(state.last_state_time);
 }
 
 function renderHistory(data) {
-  const items = data?.items || [];
+  const items = data?.items ?? [];
 
   if (!items.length) {
-    historyElement.innerHTML = '<p>No shipment state history available.</p>';
+    historyElement.innerHTML =
+      '<p>No communication-state history available.</p>';
     return;
   }
 
   historyElement.innerHTML = `
-    <div class="table-wrap">
+    <div class="table-wrap shipment-history-table">
       <table>
         <thead>
           <tr>
-            <th>Event ID</th>
-            <th>Communication state</th>
-            <th>Last state time</th>
+            <th scope="col">Event ID</th>
+            <th scope="col">Communication state</th>
+            <th scope="col">Last state time</th>
           </tr>
         </thead>
         <tbody>
@@ -83,7 +107,11 @@ function renderHistory(data) {
             <tr>
               <td><code>${escapeHtml(event.event_id)}</code></td>
               <td>
-                <strong class="${event.link_state === 'fresh' ? 'shipment-fresh' : 'shipment-stale'}">
+                <strong class="${
+                  event.link_state === 'fresh'
+                    ? 'shipment-fresh'
+                    : 'shipment-stale'
+                }">
                   ${escapeHtml(event.link_state)}
                 </strong>
               </td>
@@ -101,17 +129,21 @@ async function refreshShipment() {
 
   if (!id) {
     showError('Please enter a shipment ID.');
+    shipmentInput.focus();
     return;
   }
 
   refreshButton.disabled = true;
+  refreshButton.textContent = 'Refreshing…';
   showError('');
 
   try {
+    const encodedId = encodeURIComponent(id);
+
     const [telemetry, state, history] = await Promise.all([
-      get(`/shipments/${encodeURIComponent(id)}/latest`),
-      get(`/shipments/${encodeURIComponent(id)}/state/latest`),
-      get(`/shipments/${encodeURIComponent(id)}/state/history`, { limit: 100 })
+      get(`/shipments/${encodedId}/latest`),
+      get(`/shipments/${encodedId}/state/latest`),
+      get(`/shipments/${encodedId}/state/history`, { limit: 100 })
     ]);
 
     renderTelemetry(telemetry);
@@ -121,6 +153,7 @@ async function refreshShipment() {
     showError(error.message || 'Unable to retrieve shipment information.');
   } finally {
     refreshButton.disabled = false;
+    refreshButton.textContent = 'Refresh shipment';
   }
 }
 
@@ -128,7 +161,8 @@ releaseForm.addEventListener('submit', async event => {
   event.preventDefault();
 
   const id = shipmentId();
-  const destination = document.querySelector('#shipment-destination').value.trim();
+  const destination =
+    document.querySelector('#shipment-destination').value.trim();
   const role = document.querySelector('#shipment-role').value.trim();
   const button = releaseForm.querySelector('button');
 
@@ -152,20 +186,29 @@ releaseForm.addEventListener('submit', async event => {
 
     const released = result.release_status === 'released';
 
-    releaseResult.className = released ? 'shipment-fresh' : 'shipment-stale';
+    releaseResult.className = released
+      ? 'shipment-fresh'
+      : 'shipment-stale';
+
     releaseResult.innerHTML = `
       <strong>Release ${released ? 'AUTHORIZED' : 'DENIED'}</strong>
-      <p>${escapeHtml(result.message)}</p>
-      <p>Reason: ${escapeHtml(result.reason)}</p>
-      ${result.source_event_id
-        ? `<p>Source event: <code>${escapeHtml(result.source_event_id)}</code></p>`
-        : ''}
-      ${result.last_state_time
-        ? `<p>Last state time: ${timeMarkup(result.last_state_time)}</p>`
-        : ''}
-      ${result.authorization_event_id
-        ? `<p>Authorization event: <code>${escapeHtml(result.authorization_event_id)}</code></p>`
-        : ''}
+      <p>${escapeHtml(result.message ?? '')}</p>
+      <p>Reason: ${escapeHtml(result.reason ?? 'Unavailable')}</p>
+      ${
+        result.source_event_id
+          ? `<p>Source event: <code>${escapeHtml(result.source_event_id)}</code></p>`
+          : ''
+      }
+      ${
+        result.last_state_time
+          ? `<p>Last state time: ${timeMarkup(result.last_state_time)}</p>`
+          : ''
+      }
+      ${
+        result.authorization_event_id
+          ? `<p>Authorization event: <code>${escapeHtml(result.authorization_event_id)}</code></p>`
+          : ''
+      }
     `;
   } catch (error) {
     releaseResult.textContent =
@@ -177,5 +220,12 @@ releaseForm.addEventListener('submit', async event => {
 });
 
 refreshButton.addEventListener('click', refreshShipment);
+
+shipmentInput.addEventListener('keydown', event => {
+  if (event.key === 'Enter') {
+    event.preventDefault();
+    refreshShipment();
+  }
+});
 
 refreshShipment();

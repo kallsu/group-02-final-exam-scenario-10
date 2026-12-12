@@ -58,3 +58,261 @@
     flex-basis: 100%;
   }
 }
+
+
+/* Issue #6 - Responsive shipment dashboard */
+
+#shipments,
+#shipments * {
+  min-width: 0;
+}
+
+#shipments {
+  width: 100%;
+  max-width: 100%;
+}
+
+#shipments article {
+  overflow-wrap: anywhere;
+}
+
+#shipments .shipment-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 12px;
+  width: 100%;
+}
+
+#shipments .shipment-controls > div {
+  flex: 1 1 220px;
+  min-width: 0;
+}
+
+#shipments .shipment-controls input,
+#shipments .shipment-controls select {
+  width: 100%;
+  max-width: 100%;
+}
+
+#shipments button {
+  min-height: 44px;
+}
+
+#shipments .shipment-telemetry {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+  margin: 0;
+}
+
+#shipments .shipment-telemetry > div {
+  overflow-wrap: anywhere;
+}
+
+#shipments .shipment-telemetry dt {
+  font-size: 0.85rem;
+  color: #666;
+  font-weight: 600;
+}
+
+#shipments .shipment-telemetry dd {
+  margin: 4px 0 0;
+  font-weight: 500;
+}
+
+#shipments .shipment-reading {
+  grid-column: 1 / -1;
+  padding: 14px;
+  background: #f7f7f8;
+  border-radius: 8px;
+}
+
+#shipments .shipment-reading dd {
+  font-size: clamp(1.5rem, 6vw, 2.2rem);
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+#shipments code {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+#shipments .shipment-history-table {
+  width: 100%;
+  max-width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+#shipments .shipment-history-table table {
+  min-width: 480px;
+}
+
+/* General page overflow protection at tablet widths */
+@media (max-width: 800px) {
+  body {
+    overflow-x: hidden;
+  }
+
+  header {
+    flex-wrap: wrap;
+  }
+
+  header form {
+    flex-wrap: wrap;
+    max-width: 100%;
+  }
+
+  .layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  nav {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+  }
+
+  nav a {
+    padding: 8px 10px;
+  }
+
+  main {
+    width: 100%;
+    max-width: 100%;
+  }
+}
+
+/* Phone viewport */
+@media (max-width: 500px) {
+  main {
+    padding: 16px;
+  }
+
+  header {
+    padding: 12px 16px;
+  }
+
+  #shipments .grid.two {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  #shipments .shipment-controls {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  #shipments .shipment-controls > div,
+  #shipments .shipment-controls button {
+    width: 100%;
+    flex-basis: 100%;
+  }
+
+  #shipments .shipment-telemetry {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  #shipments .shipment-reading {
+    grid-column: auto;
+  }
+
+  #shipments article {
+    padding: 16px;
+  }
+
+  #shipments h2 {
+    font-size: 1.25rem;
+  }
+
+  #shipments h3 {
+    overflow-wrap: anywhere;
+  }
+}
+
+/* Mobile navigation overflow fix */
+@media (max-width: 800px) {
+  nav {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    width: 100%;
+    max-width: 100%;
+    overflow-x: hidden;
+    padding: 10px;
+  }
+
+  nav a {
+    flex: 0 1 auto;
+    min-width: 0;
+    max-width: 100%;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    font-size: 14px;
+    padding: 9px 11px;
+  }
+}
+
+@media (max-width: 390px) {
+  nav a {
+    flex: 1 1 calc(50% - 6px);
+    text-align: center;
+  }
+}
+
+/* Hard fix: prevent mobile navigation and page overflow */
+@media screen and (max-width: 800px) {
+  html,
+  body {
+    width: 100%;
+    max-width: 100%;
+    overflow-x: clip;
+  }
+
+  .layout {
+    display: block !important;
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+  }
+
+  nav[aria-label="Features"] {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 8px;
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    padding: 12px;
+    overflow: visible;
+    box-sizing: border-box;
+  }
+
+  nav[aria-label="Features"] a {
+    display: block;
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+    margin: 0;
+    padding: 10px 8px;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    word-break: normal;
+    text-align: center;
+    box-sizing: border-box;
+  }
+
+  main {
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+  }
+}
+
+@media screen and (max-width: 360px) {
+  nav[aria-label="Features"] {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+}
+
