@@ -3,6 +3,7 @@ from dataclasses import dataclass
 from datetime import datetime, timezone
 from decimal import Decimal
 from uuid import UUID
+from door_events import is_door_event, validate_door, transform_door
 
 from telemetry_event import TelemetryEvent
 
@@ -52,6 +53,9 @@ class EventTransformer:
 
         if "link_state" in raw:
             return self.validate_shipment_state(raw)
+
+        if is_door_event(raw):
+            return validate_door(raw)
 
         return self.validate_shipment(raw)
 
@@ -207,6 +211,9 @@ class EventTransformer:
 
         if "link_state" in raw:
             return self.transform_shipment_state(raw)
+
+        if is_door_event(raw):
+            return transform_door(raw)
 
         return self.transform_shipment(raw)
 

@@ -22,6 +22,9 @@ from app.data.shipment_repository import ShipmentRepository
 from app.services.shipment_service import ShipmentService
 from app.routes.shipment_routes import ShipmentRoutes
 from app.routes.personal_access_routes import PersonalAccessRoutes, ProtectedAccessBoundary, protected_path
+from app.data.door_repository import DoorRepository
+from app.services.door_service import DoorService
+from app.routes.door_routes import DoorRoutes
 
 
 class Application:
@@ -46,8 +49,11 @@ class Application:
         self._upgrade_shipment_schema = repository is None
         self.shipment_service = ShipmentService(self.shipment_repository)
         self.shipment_routes = ShipmentRoutes(self.shipment_service)
+        self.door_service = DoorService(DoorRepository())
+        self.door_routes = DoorRoutes(self.door_service)
         self.app = FastAPI(title="IoT Telemetry API", openapi_url="/api/openapi.json", docs_url="/api/doc", redoc_url=None, swagger_ui_oauth2_redirect_url=None, lifespan=self.lifespan)
         self.app.include_router(self.routes.router)
+        self.app.include_router(self.door_routes.router)
         self.app.include_router(self.shipment_routes.router)
         self.app.include_router(RegistrationRoutes(self.registration_service).router)
         self.app.include_router(ActuatorRoutes(self.actuator_service).router)

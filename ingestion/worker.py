@@ -12,7 +12,7 @@ class Worker:
         self.transformer = transformer
 
     def process(self, raw, trace):
-        """Process IoT, shipment, state, and release events."""
+        """Process IoT, shipment, state, release, and door events."""
         name = current_thread().name
 
         with trace.lock:
@@ -63,6 +63,7 @@ class Worker:
                 isinstance(event, dict)
                 or hasattr(event, "link_state")
                 or hasattr(event, "authorised_destination")
+                or hasattr(event, "door_status")
             )
 
             if is_shipment:
@@ -86,6 +87,9 @@ class Worker:
 
                 elif hasattr(event, "link_state"):
                     inserted = self.store.insert_shipment_state(event)
+
+                elif hasattr(event, "door_status"):
+                    inserted = self.store.insert_shipment_door(event)
 
                 else:
                     inserted = self.store.insert_shipment_release(event)
