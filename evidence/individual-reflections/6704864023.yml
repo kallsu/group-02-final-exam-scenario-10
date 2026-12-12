@@ -3,16 +3,17 @@
   "reflections": [
     {
       "topic": "Contribution",
-      "reflection": "Illustrative fixture contribution",
+      "reflection": "My main contribution to this project focused on IoT device configuration, environment simulation, sensor integration, and MQTT communication. I worked on adapting the existing IoT device architecture to support refrigerated shipment monitoring, including temperature, humidity, door, and communication sensors. I implemented the refrigerated container environment, including temperature cooling and humidity control behavior. I also updated and integrated different sensor types to collect and report shipment condition data. I worked on the gateway and MQTT communication flow to ensure that sensor data and actuator commands could be transmitted and processed correctly. Additionally, I contributed to integrating refrigeration and dehumidification actuators and frontend dashboard integration to represent refrigerated shipment telemetry clearly. I also collaborated with Sonali on system integration, debugging, and testing to ensure that the converted IoT simulator worked as a refrigerated shipment monitoring system.",
       "evidence_refs": [
-        "fixtures/baseline-temperature.json"
+        "README.md",
+        "evidence/debugging.yml"
       ]
     },
     {
       "topic": "AI verification",
-      "reflection": "Illustrative review of AI-01",
+      "reflection": "I used ChatGPT to help organize and improve the wording of my individual contribution and self-reflection. I reviewed the suggested content and adapted it to describe my actual work and learning experience in the Scenario S10 project. The AI-generated wording was used as writing assistance rather than as a replacement for my own project work. I remain responsible for the accuracy of the contribution details and the final reflection.",
       "evidence_refs": [
-        "fixtures/baseline-temperature.json"
+        "evidence/ai-use/6704864023.yml"
       ]
     }
   ],
