@@ -62,6 +62,12 @@ class ShipmentRoutes:
         )
 
         self.router.add_api_route(
+            "/{shipment_id}/lock",
+            self.lock_state,
+            methods=["GET"],
+        )
+
+        self.router.add_api_route(
             "/{shipment_id}/release",
             self.release,
             methods=["POST"],
@@ -73,6 +79,9 @@ class ShipmentRoutes:
 
     def latest(self, shipment_id: str):
         return self.service.latest(shipment_id)
+
+    def lock_state(self, shipment_id: str):
+        return self.service.lock_state(shipment_id)
 
     def latest_temperature(self, shipment_id: str):
         return self.service.latest_temperature(shipment_id)

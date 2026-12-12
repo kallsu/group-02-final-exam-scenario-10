@@ -8,3 +8,6 @@ services:
   backend:
     environment:
       PUBLIC_MQTT_RUN_ID: synthetic-run-01
+  container-lock:
+    environment:
+      PUBLIC_MQTT_RUN_ID: synthetic-run-01

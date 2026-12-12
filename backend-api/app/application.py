@@ -37,6 +37,7 @@ from app.data.door_repository import DoorRepository
 from app.services.door_service import DoorService
 from app.routes.door_routes import DoorRoutes
 from app.services.door_alarm_dispatcher import DoorAlarmDispatcher
+from app.data.lock_mqtt import LockMqtt
 
 from app.services.shipment_command_service import ShipmentCommandService
 from app.routes.shipment_command_routes import ShipmentCommandRoutes
@@ -108,7 +109,8 @@ class Application:
         self.shipment_repository = ShipmentRepository()
         self._upgrade_shipment_schema = repository is None
 
-        self.shipment_service = ShipmentService(self.shipment_repository)
+        self.lock_mqtt = LockMqtt()
+        self.shipment_service = ShipmentService(self.shipment_repository, self.lock_mqtt)
         self.shipment_routes = ShipmentRoutes(self.shipment_service)
 
         # Door event history and alarm dispatch
@@ -208,6 +210,7 @@ class Application:
             # Start MQTT before the alarm dispatcher.
             if self._start_mqtt:
                 self.actuator_service.start()
+                self.lock_mqtt.start()
 
             # Start automatic door-alarm processing in production.
             if self._start_door_alarm_dispatcher:
@@ -222,6 +225,7 @@ class Application:
 
             if self._start_mqtt:
                 self.actuator_service.stop()
+                self.lock_mqtt.stop()
 
     async def registration_error(self, request, exc):
         return JSONResponse(
