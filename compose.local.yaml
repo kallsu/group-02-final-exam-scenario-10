@@ -1,13 +1,39 @@
+
 services:
   gateway:
     environment:
       PUBLIC_MQTT_RUN_ID: synthetic-run-01
+
   ingestion:
     environment:
       PUBLIC_MQTT_RUN_ID: synthetic-run-01
+
   backend:
     environment:
       PUBLIC_MQTT_RUN_ID: synthetic-run-01
-  container-lock:
-    environment:
-      PUBLIC_MQTT_RUN_ID: synthetic-run-01
+
+  demo-seeder:
+    image: eclipse-mosquitto:2
+    depends_on:
+      public-broker:
+        condition: service_healthy
+      ingestion:
+        condition: service_started
+    restart: "no"
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - |
+        echo "Waiting for ingestion subscription..."
+        for i in 1 2 3 4 5; do
+          mosquitto_pub -h public-broker -q 1 \
+            -t 128-354/s10/synthetic-run-01/telemetry/SHIP-01 \
+            -m '{"event_id":"a1000000-0000-4000-8000-000000000001","run_id":"synthetic-run-01","shipment_id":"SHIP-01","device_id":"SHIP-01","timestamp":"2026-12-13T12:00:00Z","door_status":"open","arrival_authorised":false}'
+          mosquitto_pub -h public-broker -q 1 \
+            -t 128-354/s10/synthetic-run-01/telemetry/SHIP-01 \
+            -m '{"event_id":"a1000000-0000-4000-8000-000000000002","run_id":"synthetic-run-01","shipment_id":"SHIP-01","device_id":"SHIP-01","timestamp":"2026-12-13T12:00:01Z","link_state":"fresh","last_state_time":"2026-12-13T12:00:01Z"}'
+          mosquitto_pub -h public-broker -q 1 \
+            -t 128-354/s10/synthetic-run-01/telemetry/SHIP-01 \
+            -m '{"event_id":"a1000000-0000-4000-8000-000000000003","run_id":"synthetic-run-01","shipment_id":"SHIP-01","device_id":"SHIP-01","timestamp":"2026-12-13T12:00:02Z","destination_code":"D-01","authorised_destination":"D-01","role":"operator"}'
+          sleep 2
+        done
+        echo "Demo events published."
