@@ -1,0 +1,10 @@
+services:
+  gateway:
+    environment:
+      PUBLIC_MQTT_RUN_ID: synthetic-run-01
+  ingestion:
+    environment:
+      PUBLIC_MQTT_RUN_ID: synthetic-run-01
+  backend:
+    environment:
+      PUBLIC_MQTT_RUN_ID: synthetic-run-01

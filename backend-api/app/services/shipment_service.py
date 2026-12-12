@@ -19,6 +19,12 @@ class ShipmentService:
             "checked_at": datetime.now(timezone.utc),
         }
 
+    def latest_temperature(self, shipment_id):
+        return {
+            "item": self.repository.latest_temperature(shipment_id),
+            "checked_at": datetime.now(timezone.utc),
+        }
+
     def history(self, shipment_id, limit=100):
         events = self.repository.history(shipment_id, limit)
 

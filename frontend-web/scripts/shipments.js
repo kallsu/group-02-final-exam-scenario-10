@@ -128,22 +128,6 @@ function renderHistory(data) {
   `;
 }
 
-async function latestTemperature(encodedId) {
-  const latest = await get(`/shipments/${encodedId}/latest`);
-
-  if (!latest?.item || latest.item.sensor_field === 'container_temperature') {
-    return latest;
-  }
-
-  // Newest row is another sensor (e.g. humidity): look back for temperature.
-  const history = await get(`/shipments/${encodedId}/history`, { limit: 1000 });
-  const temperatures = (history?.items ?? []).filter(
-    event => event.sensor_field === 'container_temperature'
-  );
-
-  return { item: temperatures.at(-1) ?? null };
-}
-
 async function refreshShipment() {
   const id = shipmentId();
 
@@ -161,7 +145,7 @@ async function refreshShipment() {
     const encodedId = encodeURIComponent(id);
 
     const [telemetry, state, history] = await Promise.all([
-      latestTemperature(encodedId),
+      get(`/shipments/${encodedId}/temperature/latest`),
       get(`/shipments/${encodedId}/state/latest`),
       get(`/shipments/${encodedId}/state/history`, { limit: 100 })
     ]);
