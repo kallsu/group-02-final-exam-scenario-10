@@ -8,6 +8,7 @@ from mqtt_connection import MqttConnection
 from shipping.telemetry import (
     telemetry_topic,
     command_topic,
+    state_topic,
 )
 
 
@@ -65,4 +66,8 @@ class ShippingMqttPublisher:
 
     def publish_command(self, device_id, payload):
         topic = command_topic(self.run_id, device_id)
+        return self.publish_json(topic, payload)
+    
+    def publish_state(self, device_id, payload):
+        topic = state_topic(self.run_id, device_id)
         return self.publish_json(topic, payload)

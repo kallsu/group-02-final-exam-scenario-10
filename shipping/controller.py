@@ -1,3 +1,4 @@
+
 """Connect shipment telemetry to environmental control commands."""
 
 from shipping.telemetry import create_telemetry_event
@@ -12,8 +13,17 @@ class ShippingController:
         self.publisher = publisher
         self.run_id = run_id
         self.device_id = device_id
+        self.processed_event_ids = set()
 
     def process_temperature(self, event_id, value):
+        # Prevent processing the same event twice.
+        if event_id in self.processed_event_ids:
+            return {
+                "duplicate": True,
+                "event_id": event_id,
+                "message": "Event already processed",
+            }
+
         result = evaluate_temperature(value)
 
         event = create_telemetry_event(
@@ -46,9 +56,35 @@ class ShippingController:
             command_payload,
         )
 
+        state_payload = {
+            "event_id": event_id,
+            "run_id": self.run_id,
+            "device_id": self.device_id,
+            "actuator": "refrigeration",
+            "state": result["state"],
+            "temperature_before": result["before"],
+            "temperature_after": result["after"],
+            "unit": "deg C",
+        }
+
+        self.publisher.publish_state(
+            self.device_id,
+            state_payload,
+        )
+
+        # Remember the event after publishing succeeds.
+        self.processed_event_ids.add(event_id)
+
         return result
 
     def process_humidity(self, event_id, value):
+        if event_id in self.processed_event_ids:
+            return {
+                "duplicate": True,
+                "event_id": event_id,
+                "message": "Event already processed",
+            }
+
         result = evaluate_humidity(value)
 
         event = create_telemetry_event(
@@ -80,5 +116,7 @@ class ShippingController:
             self.device_id,
             command_payload,
         )
+
+        self.processed_event_ids.add(event_id)
 
         return result
