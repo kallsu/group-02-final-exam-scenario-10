@@ -117,8 +117,9 @@ class Database:
                 observed_at,
                 processing_status,
                 raw_payload
+                text_value
             )
-            VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
+            VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
             ON CONFLICT (event_id) DO NOTHING
         """
 
@@ -133,6 +134,7 @@ class Database:
             event["observed_at"],
             event["processing_status"],
             Jsonb(event["raw_payload"]),
+            event.get("text_value"),
         )
 
         with self.pool.connection() as conn:
@@ -155,7 +157,7 @@ class Database:
         """
 
         sensor_field = raw.get("sensor_field")
-        
+
         if not sensor_field:
             if "authorised_destination" in raw or "destination_code" in raw:
                 sensor_field = "destination_code"
@@ -169,7 +171,7 @@ class Database:
                 sensor_field = "container_humidity"
             else:
                 raise ValueError("Unknown shipment sensor field")
-        
+
         values = (
             raw["event_id"],
             raw["run_id"],
