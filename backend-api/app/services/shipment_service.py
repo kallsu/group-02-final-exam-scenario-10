@@ -4,8 +4,14 @@ from datetime import datetime, timezone
 class ShipmentService:
     """Provide shipment telemetry, state history, and release protection."""
 
-    def __init__(self, repository):
+    def __init__(self, repository, lock=None):
         self.repository = repository
+        self.lock = lock
+
+    def lock_state(self, shipment_id):
+        if self.lock is None:
+            return {"lock_state": "unknown", "fresh": False}
+        return self.lock.state(shipment_id)
 
     # --------------------------------------------------
     # NUMERIC SHIPMENT TELEMETRY
@@ -148,8 +154,12 @@ class ShipmentService:
                 ),
             }
 
+        # The reported lock state, not this reply, shows whether it opened.
+        sent = self.lock is not None and self.lock.unlock(shipment_id)
+
         return {
             "shipment_id": shipment_id,
+            "lock_command": "sent" if sent else "not_sent",
             "release_status": "released",
             "reason": "authorized",
             "link_state": state["link_state"],
