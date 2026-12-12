@@ -1,23 +1,52 @@
-{
-  "student_id": "6704864030",
-  "reflections": [
-    {
-      "topic": "Contribution",
-      "reflection": "Illustrative fixture contribution",
-      "evidence_refs": [
-        "fixtures/baseline-temperature.json"
-      ]
-    },
-    {
-      "topic": "AI verification",
-      "reflection": "Illustrative review of AI-01",
-      "evidence_refs": [
-        "fixtures/baseline-temperature.json"
-      ]
-    }
-  ],
-  "ai_entry_ids": [
-    "AI-01"
-  ],
-  "integrity_confirmation": true
-}
+
+student_id: "6704864030"
+
+reflections:
+  - topic: "Technical contribution"
+    reflection: >-
+      I implemented the shipment telemetry and processing workflow,
+      including transformation and validation of incoming shipment events,
+      raw event storage, processed telemetry storage, and shipment state
+      history. I also contributed to the database and backend repository
+      changes needed to retrieve shipment telemetry and state history.
+    evidence_refs:
+      - "ingestion/event_transformer.py"
+      - "ingestion/worker.py"
+      - "ingestion/database.py"
+      - "database/shipment.sql"
+      - "backend-api/app/data/shipment_repository.py"
+
+  - topic: "Stale communication and release protection"
+    reflection: >-
+      I implemented stale communication detection and handover protection
+      for shipment releases. The backend checks the shipment state and
+      release authorization before allowing a release. I tested stale
+      communication, incorrect destination, and insufficient operator
+      authorization to ensure unsafe releases were denied.
+    evidence_refs:
+      - "backend-api/app/services/shipment_service.py"
+      - "backend-api/app/routes/shipment_routes.py"
+      - "tests/test_shipment_service.py"
+
+  - topic: "Testing and problem solving"
+    reflection: >-
+      I tested the shipment repository, database operations, and service
+      logic. The combined shipment test suite passed 23 tests. I also
+      verified duplicate events, invalid telemetry, SQL write failures,
+      database read failures, and release authorization scenarios.
+      This helped me understand the importance of data integrity,
+      failure handling, and testing both successful and unsuccessful cases.
+      I also implemented SQL read-failure handling, ensuring that the
+      backend returns a safe HTTP 503 response when the database is
+      unavailable. I verified that the API recovered after the database
+      was restarted.
+    evidence_refs:
+      - "tests/test_shipment_repository.py"
+      - "tests/test_shipment_database.py"
+      - "tests/test_shipment_service.py"
+      - "backend-api/app/application.py"
+
+ai_entry_ids:
+  - "AI-01"
+
+integrity_confirmation: true
