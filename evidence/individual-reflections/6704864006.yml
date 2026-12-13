@@ -3,21 +3,28 @@
   "reflections": [
     {
       "topic": "Contribution",
-      "reflection": "Illustrative fixture contribution",
+      "reflection": "I was Member 4, working on the dashboard, door alarm, destination security and actuator reporting. I worked on showing the newest shipment temperature (#6), requiring the operator role for actuator commands (#26), showing live actuator state (#28) and a simulated container lock that unlocks only after the release check passes (#17). The alarm and lock are simulations using synthetic data, and the role check is for demonstration only, not real authentication.",
       "evidence_refs": [
-        "fixtures/baseline-temperature.json"
+        "backend-api/app/routes/actuator_routes.py",
+        "frontend-web/scripts/actuator-state.js",
+        "actuators/container_lock.py"
       ]
     },
     {
       "topic": "AI verification",
-      "reflection": "Illustrative review of AI-01",
+      "reflection": "I used Claude for the work recorded in AI-01 to AI-05 and did not treat its answers as proof. For the temperature fix I compared the API response with the SQL row. For the role check I sent a command without a role before and after the change: it was first accepted and later refused. I rejected the proposed second door alarm (AI-02) because the team code already had one. I learned that an issue marked done, or a button on screen, does not show that the feature works; I need to check the code, the reported state and the stored data.",
       "evidence_refs": [
-        "fixtures/baseline-temperature.json"
+        "evidence/ai-use/6704864006.yml",
+        "tests/test_actuator_api.py"
       ]
     }
   ],
   "ai_entry_ids": [
-    "AI-01"
+    "AI-01",
+    "AI-02",
+    "AI-03",
+    "AI-04",
+    "AI-05"
   ],
   "integrity_confirmation": true
 }
