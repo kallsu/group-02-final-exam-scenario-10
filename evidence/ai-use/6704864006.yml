@@ -3,20 +3,25 @@
   "entries": [
     {
       "id": "AI-01",
-      "date_utc": "2026-01-01T00:00:00Z",
-      "task_ref": "US-01",
-      "tool": "Browser WebChat",
-      "purpose": "Draft a fixture",
-      "prompt_excerpt": "Suggest fields for a synthetic container-temperature telemetry payload",
-      "response_excerpt": "Use a numeric value",
+      "date_utc": "2026-12-12T16:44:00Z",
+      "task_ref": "#6, #17, #26, #28",
+      "tool": "Claude web chat",
+      "model": "Claude Sonnet 5.5",
+      "purpose": "Summary of one chat: fix the temperature display, restrict actuator commands, show actuator state and add a simulated lock",
+      "prompt_excerpt": "lets fix 6 first; lets do the issues 15 16 17",
+      "response_excerpt": "Query the newest temperature, require the operator role, show reported state, and unlock only after the release check passes.",
       "decision": "adapted",
-      "reason": "Aligned the payload with the S10-X20 fixture",
-      "output_used": "Synthetic container-temperature fixture",
-      "verification_method": "Compare the suggested fields with S10-X20",
-      "verification_result": "Synthetic example result",
+      "reason": "Used these changes; rejected a proposed second door alarm because the team already had one.",
+      "output_used": "Temperature endpoint, command role check, live actuator state block, simulated container lock and tests",
+      "verification_method": "Compared API with SQL, sent a command without a role, and tried release with different destinations and roles",
+      "verification_result": "API and SQL matched; the command without a role was refused; student reported the release tests worked.",
       "evidence_refs": [
-        "fixtures/scenario-cases.yml"
-      ]
+        "tests/test_shipment_latest_temperature.py",
+        "backend-api/app/routes/actuator_routes.py",
+        "frontend-web/scripts/actuator-state.js",
+        "actuators/container_lock.py"
+      ],
+      "limitations": "One entry summarises several interactions. Simulated lock and synthetic data; role is not real authentication."
     }
   ]
 }

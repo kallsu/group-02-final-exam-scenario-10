@@ -1,23 +1,61 @@
-{
-  "student_id": "6704864006",
-  "reflections": [
-    {
-      "topic": "Contribution",
-      "reflection": "Illustrative fixture contribution",
-      "evidence_refs": [
-        "fixtures/baseline-temperature.json"
-      ]
-    },
-    {
-      "topic": "AI verification",
-      "reflection": "Illustrative review of AI-01",
-      "evidence_refs": [
-        "fixtures/baseline-temperature.json"
-      ]
-    }
-  ],
-  "ai_entry_ids": [
-    "AI-01"
-  ],
-  "integrity_confirmation": true
-}
+student_id: "6704864006"
+
+reflections:
+  - topic: "Dashboard development and individual contribution"
+    reflection: >-
+      I was Member 4, responsible for the dashboard, door alarm,
+      destination security and actuator reporting. I worked on
+      unexpected door-opening detection, the latest temperature
+      display and stale shipment history, so that the dashboard
+      shows the current condition of the shipment and its door.
+
+    evidence_refs:
+      - "ingestion/door_events.py"
+      - "backend-api/app/data/shipment_repository.py"
+      - "frontend-web/scripts/shipments.js"
+      - "frontend-web/index.html"
+
+  - topic: "Actuator control and state reporting"
+    reflection: >-
+      I worked on remote actuator control from the shipment panel,
+      showing command acceptance and the actuator result separately.
+      I also worked on showing the live state of refrigeration, the
+      dehumidifier and the door alarm, so that a sent command is not
+      mistaken for a completed one.
+
+    evidence_refs:
+      - "backend-api/app/services/shipment_command_service.py"
+      - "frontend-web/scripts/commands.js"
+      - "frontend-web/scripts/actuator-state.js"
+
+  - topic: "Destination security and lock release"
+    reflection: >-
+      I worked on protecting actuator commands and lock release.
+      Commands without the operator role are refused, and a simulated
+      container lock unlocks only after the release check passes.
+      The role is supplied by the browser, so this is a demonstration
+      control and not real authentication.
+
+    evidence_refs:
+      - "backend-api/app/routes/actuator_routes.py"
+      - "backend-api/app/services/shipment_service.py"
+      - "actuators/container_lock.py"
+
+  - topic: "Testing, problem solving, and AI verification"
+    reflection: >-
+      I used Claude to review code and write some of the changes, and
+      I checked the results myself. I compared the temperature from the
+      API with the SQL row, confirmed that a command without a role was
+      refused, and tested release with a wrong destination and a viewer
+      role. I learned that a task marked as done still needs to be
+      checked in the code and on the running system.
+
+    evidence_refs:
+      - "tests/test_actuator_api.py"
+      - "tests/test_container_lock.py"
+      - "evidence/ai-use/6704864006.yml"
+
+ai_entry_ids:
+  - "AI-01"
+
+integrity_confirmation: true
