@@ -253,17 +253,17 @@ releaseForm.addEventListener('submit', async event => {
       <p>Reason: ${escapeHtml(result.reason ?? 'Unavailable')}</p>
       ${
         result.source_event_id
-          ? <p>Source event: <code>${escapeHtml(result.source_event_id)}</code></p>
+          ? `<p>Source event: <code>${escapeHtml(result.source_event_id)}</code></p>`
           : ''
       }
       ${
         result.last_state_time
-          ? <p>Last state time: ${timeMarkup(result.last_state_time)}</p>
+          ? `<p>Last state time: ${timeMarkup(result.last_state_time)}</p>`
           : ''
       }
       ${
         result.authorization_event_id
-          ? <p>Authorization event: <code>${escapeHtml(result.authorization_event_id)}</code></p>
+          ? `<p>Authorization event: <code>${escapeHtml(result.authorization_event_id)}</code></p>`
           : ''
       }
     `;
