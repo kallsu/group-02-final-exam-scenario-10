@@ -3,21 +3,27 @@
   "reflections": [
     {
       "topic": "Contribution",
-      "reflection": "Illustrative fixture contribution",
+      "reflection": "I contributed to MQTT ingestion, raw storage, telemetry validation, duplicate detection and SQL write-failure handling for issues #4, #30, #31 and #32. My contributions were merged through PRs #43 and #49.",
       "evidence_refs": [
-        "fixtures/baseline-temperature.json"
+        "ingestion/subscriber.py",
+        "ingestion/database.py",
+        "ingestion/event_transformer.py",
+        "ingestion/worker.py",
+        "ingestion/message_trace.py"
       ]
     },
     {
       "topic": "AI verification",
-      "reflection": "Illustrative review of AI-01",
+      "reflection": "I used ChatGPT to improve implementation, check Python syntax and review reliability logic. Simulated tests supported validation, duplicate detection and failure recovery. Live integration testing remains unconfirmed.",
       "evidence_refs": [
-        "fixtures/baseline-temperature.json"
+        "ingestion/event_transformer.py",
+        "ingestion/database.py",
+        "fixtures/scenario-cases.yml"
       ]
     }
   ],
   "ai_entry_ids": [
-    "AI-01"
+    "AI-01",
   ],
   "integrity_confirmation": true
 }
