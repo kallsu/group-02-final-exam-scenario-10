@@ -111,33 +111,94 @@ def validate_group(root, group):
     return roster
 
 
+
 def validate_cost(cost):
     def close(x, y):
         return math.isclose(x, y, rel_tol=1e-6, abs_tol=1e-6)
 
     baseline, prototype = cost["baseline"], cost["prototype"]
     monetary_keys = ("annual_benefit", "annual_net_benefit", "simple_payback_years")
-    numbers = [baseline["value"], prototype["value"], cost["difference"],
-               cost["one_time_cost"]["value"], cost["annual_operating_cost"]["value"],
-               *(cost[key] for key in monetary_keys)]
-    require(all(value is None or math.isfinite(value) for value in numbers),
-            "Cost figures must be finite")
-    require(baseline["unit"] == prototype["unit"], "Cost comparison requires identical units")
-    require(close(cost["difference"], prototype["value"] - baseline["value"]),
-            "difference must equal prototype minus baseline")
-    one_time, operating = cost["one_time_cost"], cost["annual_operating_cost"]
-    require(one_time["currency"] == operating["currency"], "Use one currency for cost inputs")
-    benefit, net, payback = (cost[k] for k in ("annual_benefit", "annual_net_benefit", "simple_payback_years"))
+
+    numbers = [
+        baseline["value"],
+        prototype["value"],
+        cost["difference"],
+        cost["one_time_cost"]["value"],
+        cost["annual_operating_cost"]["value"],
+        *(cost[key] for key in monetary_keys)
+    ]
+
+    require(
+        all(value is None or math.isfinite(value) for value in numbers),
+        "Cost figures must be finite"
+    )
+
+    require(
+        baseline["unit"] == prototype["unit"],
+        "Cost comparison requires identical units"
+    )
+
+    if baseline["value"] is not None and prototype["value"] is not None:
+        require(
+            cost["difference"] is not None
+            and close(
+                cost["difference"],
+                prototype["value"] - baseline["value"]
+            ),
+            "difference must equal prototype minus baseline"
+        )
+    else:
+        require(
+            cost["difference"] is None,
+            "difference must be null when baseline or prototype is not measured"
+        )
+
+    one_time = cost["one_time_cost"]
+    operating = cost["annual_operating_cost"]
+
+    require(
+        one_time["currency"] == operating["currency"],
+        "Use one currency for cost inputs"
+    )
+
+    benefit, net, payback = (
+        cost[k] for k in (
+            "annual_benefit",
+            "annual_net_benefit",
+            "simple_payback_years"
+        )
+    )
+
     if benefit is not None and operating["value"] is not None:
-        require(net is not None and close(net, benefit - operating["value"]), "Incorrect annual_net_benefit")
+        require(
+            net is not None and close(net, benefit - operating["value"]),
+            "Incorrect annual_net_benefit"
+        )
     else:
-        require(net is None, "Annual benefit and operating cost are required for annual net benefit")
+        require(
+            net is None,
+            "Annual benefit and operating cost are required for annual net benefit"
+        )
+
     if net is not None and net > 0 and one_time["value"] is not None:
-        require(payback is not None and close(payback, one_time["value"] / net), "Incorrect simple_payback_years")
+        require(
+            payback is not None and close(payback, one_time["value"] / net),
+            "Incorrect simple_payback_years"
+        )
     else:
-        require(payback is None, "Payback requires a positive annual net benefit and one-time cost")
-    if any(x is None for x in (one_time["value"], operating["value"], benefit, net, payback)):
-        require(cost["missing_inputs"], "Explain unavailable values in missing_inputs")
+        require(
+            payback is None,
+            "Payback requires a positive annual net benefit and one-time cost"
+        )
+
+    if any(x is None for x in (
+        one_time["value"], operating["value"], benefit, net, payback
+    )):
+        require(
+            cost["missing_inputs"],
+            "Explain unavailable values in missing_inputs"
+        )
+
 
 
 def validate_generated(generated, group):
