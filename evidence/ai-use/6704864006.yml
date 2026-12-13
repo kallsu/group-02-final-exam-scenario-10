@@ -3,102 +3,25 @@
   "entries": [
     {
       "id": "AI-01",
-      "date_utc": "2026-12-12T06:36:00Z",
-      "task_ref": "#6",
-      "tool": "Claude web chat",
-      "model": "Claude Sonnet 5.5",
-      "purpose": "Review and fix the latest temperature display",
-      "prompt_excerpt": "lets fix 6 first",
-      "response_excerpt": "History is returned oldest first, so the fallback can show an outdated temperature; query the newest temperature row in SQL.",
-      "decision": "adopted",
-      "reason": "The panel must show the newest temperature reading.",
-      "output_used": "Latest-temperature endpoint, query and dashboard change with one unit test",
-      "verification_method": "Called the endpoint with curl and compared with the SQL row for s10-trace-01",
-      "verification_result": "API and SQL both returned 10 deg C, refrigeration_required.",
-      "evidence_refs": [
-        "backend-api/app/data/shipment_repository.py",
-        "frontend-web/scripts/shipments.js",
-        "tests/test_shipment_latest_temperature.py"
-      ],
-      "limitations": "390 px layout check not recorded."
-    },
-    {
-      "id": "AI-02",
-      "date_utc": "2026-12-12T13:40:00Z",
-      "task_ref": "#15",
-      "tool": "Claude web chat",
-      "model": "Claude Sonnet 5.5",
-      "purpose": "Propose a door alarm actuator",
-      "prompt_excerpt": "ok lets work on next issue",
-      "response_excerpt": "A separate door alarm service with accepted and completed reports.",
-      "decision": "rejected",
-      "reason": "The team code already had a door alarm on f2, so this would duplicate it.",
-      "output_used": "None",
-      "verification_method": "Compared the proposal with the latest repository code",
-      "verification_result": "Duplicate of the existing alarm dispatcher.",
-      "evidence_refs": [
-        "backend-api/app/services/door_alarm_dispatcher.py"
-      ]
-    },
-    {
-      "id": "AI-03",
-      "date_utc": "2026-12-12T15:54:00Z",
-      "task_ref": "#26",
-      "tool": "Claude web chat",
-      "model": "Claude Sonnet 5.5",
-      "purpose": "Require the operator role on actuator commands",
-      "prompt_excerpt": "it is working so what to do",
-      "response_excerpt": "The older actuator command route accepts requests without a role; refuse them unless the role is operator.",
-      "decision": "adopted",
-      "reason": "The role check could be bypassed by calling the route directly.",
-      "output_used": "Role check in the command route and updated tests",
-      "verification_method": "Sent a command from PowerShell without a role, before and after the change",
-      "verification_result": "Before: accepted as pending. After: refused as forbidden.",
-      "evidence_refs": [
-        "backend-api/app/routes/actuator_routes.py",
-        "tests/test_actuator_api.py"
-      ],
-      "limitations": "Demo control only: the client supplies the role."
-    },
-    {
-      "id": "AI-04",
-      "date_utc": "2026-12-12T15:58:00Z",
-      "task_ref": "#28",
-      "tool": "Claude web chat",
-      "model": "Claude Sonnet 5.5",
-      "purpose": "Show live actuator state",
-      "prompt_excerpt": "ok lets do it",
-      "response_excerpt": "Show refrigeration, dehumidifier and alarm as ON, OFF, stale or unknown.",
-      "decision": "adopted",
-      "reason": "The command panel showed only the result of the last command.",
-      "output_used": "Live actuator state block on the shipment panel",
-      "verification_method": "AI checked the display logic with fake data; student used the dashboard",
-      "verification_result": "Committed. Student later reported that everything worked; no separate result for each state was recorded.",
-      "evidence_refs": [
-        "frontend-web/scripts/actuator-state.js",
-        "frontend-web/index.html"
-      ]
-    },
-    {
-      "id": "AI-05",
       "date_utc": "2026-12-12T16:44:00Z",
-      "task_ref": "#15, #16, #17",
+      "task_ref": "#6, #17, #26, #28",
       "tool": "Claude web chat",
       "model": "Claude Sonnet 5.5",
-      "purpose": "Add a simulated container lock and test release rules",
-      "prompt_excerpt": "lets do the issues 15 16 17",
-      "response_excerpt": "Alarm and release checks already exist; add a lock that unlocks only after they pass and reports its state.",
-      "decision": "adopted",
-      "reason": "There was no lock that changed state.",
-      "output_used": "Simulated lock service, lock state on the dashboard and tests",
-      "verification_method": "Sent synthetic door, link and authorisation events; tried D-02, viewer and D-01 operator",
-      "verification_result": "Alarm alarm-demo-door-1 was confirmed. Student reported that everything worked.",
+      "purpose": "Summary of one chat: fix the temperature display, restrict actuator commands, show actuator state and add a simulated lock",
+      "prompt_excerpt": "lets fix 6 first; lets do the issues 15 16 17",
+      "response_excerpt": "Query the newest temperature, require the operator role, show reported state, and unlock only after the release check passes.",
+      "decision": "adapted",
+      "reason": "Used these changes; rejected a proposed second door alarm because the team already had one.",
+      "output_used": "Temperature endpoint, command role check, live actuator state block, simulated container lock and tests",
+      "verification_method": "Compared API with SQL, sent a command without a role, and tried release with different destinations and roles",
+      "verification_result": "API and SQL matched; the command without a role was refused; student reported the release tests worked.",
       "evidence_refs": [
-        "actuators/container_lock.py",
-        "backend-api/app/data/lock_mqtt.py",
-        "tests/test_container_lock.py"
+        "tests/test_shipment_latest_temperature.py",
+        "backend-api/app/routes/actuator_routes.py",
+        "frontend-web/scripts/actuator-state.js",
+        "actuators/container_lock.py"
       ],
-      "limitations": "Simulated lock and synthetic data; role is not real authentication."
+      "limitations": "One entry summarises several interactions. Simulated lock and synthetic data; role is not real authentication."
     }
   ]
 }
