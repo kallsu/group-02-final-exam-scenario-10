@@ -7,18 +7,35 @@ entries:
     task_ref: "US04"
     tool: "ChatGPT"
     model: "GPT-6"
-    purpose: "Debugging assistance"
-    prompt_excerpt: "Help me understand and troubleshoot backend errors."
-    response_excerpt: "Suggested possible causes and debugging steps."
+    purpose: "Debugging and technical assistance"
+    prompt_excerpt: >-
+      Help me understand backend errors, identify possible causes,
+      and troubleshoot issues encountered during implementation.
+    response_excerpt: >-
+      Explained possible causes of errors, suggested debugging
+      approaches, provided code examples and guidance for investigating issues..
     decision: "adapted"
-    reason: "Used suggestions as guidance and investigated the issues myself."
-    output_used: "Debugging guidance only."
-    verification_method: "Ran tests and checked backend behaviour."
-    verification_result: "Verified the fixes through testing."
+    reason: >-
+      I used ChatGPT only as a supporting tool for understanding
+      errors and exploring possible solutions. I independently
+      investigated the problems, decided which solutions were
+      appropriate, and implemented the necessary changes myself.
+    output_used: >-
+      Used explanations and debugging suggestions as guidance.
+      The actual implementation, code modifications, and
+      technical decisions were completed by me.
+    verification_method: >-
+      Ran project tests, inspected the code, checked repository
+      validation results, and verified backend behaviour against
+      the project requirements.
+    verification_result: >-
+      Verified the relevant fixes through testing and confirmed
+      that the repository validation completed successfully.
     evidence_refs:
       - "tests/test_shipment_repository.py"
       - "backend-api/app/services/shipment_service.py"
     limitations: >-
-      AI suggestions were not treated as automatically correct.
-      I checked the implementation against project requirements
-      and verified behaviour through tests and scenario checks.
+      ChatGPT was used only for assistance and debugging guidance.
+      It did not independently develop or implement the project.
+      I reviewed all suggestions, checked their relevance to the
+      requirements, and verified the results myself.
