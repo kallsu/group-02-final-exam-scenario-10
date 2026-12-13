@@ -18,6 +18,9 @@ from app.services.actuator_service import ActuatorService
 from app.routes.actuator_routes import ActuatorRoutes
 from app.data.personal_access_repository import PersonalAccessRepository
 from app.services.personal_access_service import PersonalAccessService
+from app.data.shipment_repository import ShipmentRepository
+from app.services.shipment_service import ShipmentService
+from app.routes.shipment_routes import ShipmentRoutes
 from app.routes.personal_access_routes import PersonalAccessRoutes, ProtectedAccessBoundary, protected_path
 
 
@@ -39,8 +42,13 @@ class Application:
         self.personal_service = personal_service or PersonalAccessService(
             personal_repository if personal_repository is not None else PersonalAccessRepository())
         self._upgrade_personal_schema = repository is None or personal_repository is not None or personal_service is not None
+        self.shipment_repository = ShipmentRepository()
+        self._upgrade_shipment_schema = repository is None
+        self.shipment_service = ShipmentService(self.shipment_repository)
+        self.shipment_routes = ShipmentRoutes(self.shipment_service)
         self.app = FastAPI(title="IoT Telemetry API", openapi_url="/api/openapi.json", docs_url="/api/doc", redoc_url=None, swagger_ui_oauth2_redirect_url=None, lifespan=self.lifespan)
         self.app.include_router(self.routes.router)
+        self.app.include_router(self.shipment_routes.router)
         self.app.include_router(RegistrationRoutes(self.registration_service).router)
         self.app.include_router(ActuatorRoutes(self.actuator_service).router)
         self.app.include_router(PersonalAccessRoutes(self.personal_service).router)
@@ -65,6 +73,8 @@ class Application:
                     time.sleep(0.25 * (attempt + 1))
         if self._upgrade_personal_schema:
             self.personal_service.repository.ensure_schema()
+        if self._upgrade_shipment_schema:
+            self.shipment_repository.ensure_schema()
         if self._start_mqtt:
             self.actuator_service.start()
         try:

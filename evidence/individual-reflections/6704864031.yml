@@ -3,21 +3,29 @@
   "reflections": [
     {
       "topic": "Contribution",
-      "reflection": "Illustrative fixture contribution",
+      "reflection": "Implemented the Member 1 contribution for Scenario 10 – Shipping, covering issues #3, #8, #9, #10, #11 and #12. Added shipping telemetry generation, temperature and humidity monitoring, and environmental control logic. The system detects temperature above 8°C and activates refrigeration, reducing the simulated temperature by 2°C. It also detects humidity above 70% RH and activates the dehumidifier, reducing humidity by 5 percentage points. Added MQTT publishing functionality and automated tests for the shipping components.",
       "evidence_refs": [
-        "fixtures/baseline-temperature.json"
+        "shipping/telemetry.py",
+        "shipping/environmental_control.py",
+        "shipping/mqtt_publisher.py",
+        "shipping/mqtt_demo.py",
+        "tests/shipping/test_shipping.py"
       ]
     },
     {
       "topic": "AI verification",
-      "reflection": "Illustrative review of AI-01",
+      "reflection": "Used ChatGPT to understand the assigned requirements, develop the shipping telemetry and environmental control implementation, and troubleshoot Python and MQTT connection issues. Verified the implementation by running 15 automated tests, which passed successfully. Also tested the simulation with temperature at 10°C and humidity at 75%, confirming that refrigeration reduced temperature to 8°C and the dehumidifier reduced humidity to 70%. Tested MQTT connectivity using an alternative public broker successfully. The required Mosquitto broker connection timed out and still requires further verification.",
       "evidence_refs": [
-        "fixtures/baseline-temperature.json"
+        "tests/shipping/test_shipping.py",
+        "shipping/cli.py",
+        "shipping/environmental_control.py",
+        "shipping/mqtt_demo.py",
+        "shipping/mqtt_publisher.py"
       ]
     }
   ],
   "ai_entry_ids": [
-    "AI-01"
+    "AI-6704864031-01"
   ],
   "integrity_confirmation": true
 }
