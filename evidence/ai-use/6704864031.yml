@@ -16,11 +16,8 @@
       "verification_result": "All 15 automated tests passed. Temperature changed from 10°C to 8°C and humidity changed from 75% to 70%. MQTT publishing succeeded using broker.emqx.io, while the required test.mosquitto.org connection timed out.",
       "evidence_refs": [
         "shipping/telemetry.py",
-        "shipping/environmental_control.py",
-        "shipping/mqtt_publisher.py",
-        "shipping/mqtt_demo.py",
-        "shipping/cli.py",
-        "tests/shipping/test_shipping.py"
+        "shipping/environment_control.py",
+        "shipping/mqtt_publisher.py"
       ]
     }
   ]
