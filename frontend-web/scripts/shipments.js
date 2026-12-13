@@ -1,4 +1,3 @@
-
 import { get, post } from './http.js';
 import { escapeHtml, timeMarkup } from './common.js';
 
@@ -167,21 +166,7 @@ function renderHistory(data) {
 }
 
 async function latestTemperature(encodedId) {
-  const latest = await get(`/shipments/${encodedId}/latest`);
-
-  if (!latest?.item || latest.item.sensor_field === 'container_temperature') {
-    return latest;
-  }
-
-  const history = await get(`/shipments/${encodedId}/history`, {
-    limit: 1000
-  });
-
-  const temperatures = (history?.items ?? []).filter(
-    event => event.sensor_field === 'container_temperature'
-  );
-
-  return { item: temperatures.at(-1) ?? null };
+  return get(`/shipments/${encodedId}/temperature/latest`);
 }
 
 async function refreshShipment() {
@@ -268,17 +253,17 @@ releaseForm.addEventListener('submit', async event => {
       <p>Reason: ${escapeHtml(result.reason ?? 'Unavailable')}</p>
       ${
         result.source_event_id
-          ? `<p>Source event: <code>${escapeHtml(result.source_event_id)}</code></p>`
+          ? <p>Source event: <code>${escapeHtml(result.source_event_id)}</code></p>
           : ''
       }
       ${
         result.last_state_time
-          ? `<p>Last state time: ${timeMarkup(result.last_state_time)}</p>`
+          ? <p>Last state time: ${timeMarkup(result.last_state_time)}</p>
           : ''
       }
       ${
         result.authorization_event_id
-          ? `<p>Authorization event: <code>${escapeHtml(result.authorization_event_id)}</code></p>`
+          ? <p>Authorization event: <code>${escapeHtml(result.authorization_event_id)}</code></p>
           : ''
       }
     `;
