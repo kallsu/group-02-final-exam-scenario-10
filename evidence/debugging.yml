@@ -1,49 +1,110 @@
-{
-  "cases": [
-    {
-      "id": "F-01",
-      "student_id": "6704864006",
-      "trigger": "S10-X23: Publish same event ID twice",
-      "observed": "Example only",
-      "diagnosis": "Replace with diagnosis",
-      "rerun_outcome": "Example only",
-      "evidence_refs": [
-        "fixtures/scenario-cases.yml"
-      ]
-    },
-    {
-      "id": "F-02",
-      "student_id": "6704864023",
-      "trigger": "S10-X24: Inject one documented SQL write failure for the fixed failed event ID; retain raw acceptance and record the write error.",
-      "observed": "Example only",
-      "diagnosis": "Replace with diagnosis",
-      "rerun_outcome": "Example only",
-      "evidence_refs": [
-        "fixtures/scenario-cases.yml"
-      ]
-    },
-    {
-      "id": "F-03",
-      "student_id": "6704864030",
-      "trigger": "S10-X25: Publish invalid numeric field",
-      "observed": "Example only",
-      "diagnosis": "Replace with diagnosis",
-      "rerun_outcome": "Example only",
-      "evidence_refs": [
-        "fixtures/scenario-cases.yml"
-      ]
-    },
-    {
-      "id": "F-04",
-      "student_id": "6704864031",
-      "trigger": "S10-X26: Stop SQL read or inject read failure",
-      "observed": "Example only",
-      "diagnosis": "Replace with diagnosis",
-      "rerun_outcome": "Example only",
-      "evidence_refs": [
-        "fixtures/scenario-cases.yml"
-      ]
-    },
-     
-  ]
-}
+
+cases:
+  - id: F-01
+    student_id: "6704864006"
+    trigger: >
+      S10-X23: Publish the same shipment event ID twice.
+    observed: >
+      The automated shipment repository test verifies that inserting
+      an event with an existing event ID returns false rather than
+      inserting a second record. The database duplicate-event test
+      also passed in the reported test run. Independent MQTT and
+      raw-to-SQL runtime counts were not included in this test output.
+    diagnosis: >
+      Duplicate prevention is implemented at the database repository
+      boundary using the event ID as a unique identifier and
+      ON CONFLICT DO NOTHING. The controller also tracks processed
+      event IDs during its process lifetime.
+    rerun_outcome: >
+      Automated duplicate-insertion tests passed. A full runtime
+      rerun confirming exactly one raw record and one processed
+      SQL record still needs to be captured.
+    evidence_refs:
+      - backend-api/app/data/shipment_repository.py
+      - database/shipment.sql
+      - shipping/controller.py
+      - tests/test_shipment_repository.py
+      - tests/test_shipment_database.py
+
+  - id: F-02
+    student_id: "6704864023"
+    trigger: >
+      S10-X24: Inject a SQL write failure for a known shipment event ID,
+      restore database writes, and then publish a fresh event ID.
+    observed: >
+      The submitted automated test output does not show an injected
+      shipment SQL write failure or a raw-versus-processed record
+      comparison for this scenario. Runtime observation is pending.
+    diagnosis: >
+      The required investigation must distinguish MQTT or raw-event
+      acceptance from successful processed SQL storage. A successful
+      raw acceptance must not be reported as a successful SQL write.
+      The failed event ID must be checked after database recovery.
+    rerun_outcome: >
+      Not yet demonstrated by the supplied test run. After the failure
+      injection, record whether the failed event remains absent from
+      SQL and whether a fresh post-recovery event is stored once.
+      Do not claim automatic replay unless it is explicitly executed
+      and observed.
+    evidence_refs:
+      - ingestion/worker.py
+      - ingestion/database.py
+      - database/shipment.sql
+      - SCENARIO.md
+      - fixtures/scenario-cases.yml
+
+  - id: F-03
+    student_id: "6704864030"
+    trigger: >
+      S10-X25: Publish a shipment event containing an invalid numeric
+      telemetry field.
+    observed: >
+      The shipping telemetry creation function checks that the value
+      is numeric and rejects Boolean values. The reported automated
+      test run includes malformed sensor-message rejection tests for
+      the existing gateway pipeline. A shipment-specific invalid
+      numeric injection and raw/SQL absence check were not shown.
+    diagnosis: >
+      Numeric validation is necessary before accepting the shipment
+      event. The runtime check must establish that the invalid value
+      is rejected with a reason and that neither raw nor processed
+      shipment storage receives that event ID.
+    rerun_outcome: >
+      Shipment-specific runtime recovery has not yet been demonstrated.
+      Repeat the invalid numeric event after resetting the synthetic
+      test run and record the rejection and both storage lookups.
+    evidence_refs:
+      - shipping/telemetry.py
+      - ingestion/event_transformer.py
+      - ingestion/worker.py
+      - tests/test_broker_pipeline.py
+      - SCENARIO.md
+      - fixtures/scenario-cases.yml
+
+  - id: F-04
+    student_id: "6704864031"
+    trigger: >
+      S10-X26: Stop SQL reading or inject a database read failure,
+      then restore the database and query the same shipment event.
+    observed: >
+      The shipment service tests verify that unavailable or stale
+      communication state denies a release. The supplied test output
+      does not demonstrate an injected SQL read failure, a safe
+      shipment API HTTP 503 response, or a successful post-recovery
+      read of the same event.
+    diagnosis: >
+      A database read failure must be distinguished from an empty
+      shipment history. The API should return a safe service error
+      rather than presenting a database failure as an empty result.
+    rerun_outcome: >
+      Not yet demonstrated by the supplied test run. Restore SQL
+      availability, query the same event ID again and record the
+      response and recovered result.
+    evidence_refs:
+      - backend-api/app/data/shipment_repository.py
+      - backend-api/app/services/shipment_service.py
+      - backend-api/app/routes/shipment_routes.py
+      - backend-api/app/routes/shipment_command_routes.py
+      - tests/test_shipment_service.py
+      - SCENARIO.md
+      - fixtures/scenario-cases.yml

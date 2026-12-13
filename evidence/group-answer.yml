@@ -1,61 +1,140 @@
-{
-  "architecture": "Gateway carries device events to ingestion, PostgreSQL and the dashboard.",
-  "requirements": [
-    {
-      "id": "US-01",
-      "implementation": "Synthetic shape example. Replace with actual implementation.",
-      "evidence_refs": [
-        "SCENARIO.md"
-      ]
-    },
-    {
-      "id": "US-02",
-      "implementation": "Synthetic shape example. Replace with actual implementation.",
-      "evidence_refs": [
-        "SCENARIO.md"
-      ]
-    },
-    {
-      "id": "US-03",
-      "implementation": "Synthetic shape example. Replace with actual implementation.",
-      "evidence_refs": [
-        "SCENARIO.md"
-      ]
-    },
-    {
-      "id": "US-04",
-      "implementation": "Synthetic shape example. Replace with actual implementation.",
-      "evidence_refs": [
-        "SCENARIO.md"
-      ]
-    },
-    {
-      "id": "US-05",
-      "implementation": "Synthetic shape example. Replace with actual implementation.",
-      "evidence_refs": [
-        "SCENARIO.md"
-      ]
-    },
-    {
-      "id": "US-06",
-      "implementation": "Synthetic shape example. Replace with actual implementation.",
-      "evidence_refs": [
-        "SCENARIO.md"
-      ]
-    },
-    {
-      "id": "US-07",
-      "implementation": "Synthetic shape example. Replace with actual implementation.",
-      "evidence_refs": [
-        "SCENARIO.md"
-      ]
-    }
-  ],
-  "baseline_differences": "Lesson 11 registers home sensors and manual controls. Extend the pattern to shipment and container telemetry, shipment history and reported control state.",
-  "startup_refs": [
-    "README.md",
-    "compose.yaml"
-  ],
-  "responsible_data_handling": "Use synthetic shipment IDs and destination codes, minimise retained history and restrict customer records and remote control to authorised roles.",
-  "limitations": "This example does not report a completed prototype."
-}
+
+architecture: >
+  The project extends the Lesson 11 IoT architecture for refrigerated
+  shipment monitoring. Shipment telemetry is generated with synthetic
+  shipment and event identifiers, published through MQTT, processed by
+  the shipping controller and stored in PostgreSQL. The backend API
+  provides shipment readings, history, communication state and release
+  decisions. MQTT command and state topics support remote control and
+  reported actuator feedback.
+
+requirements:
+  - id: US-01
+    implementation: >
+      The shipment telemetry model preserves the event ID, run ID,
+      device ID, sensor type, numeric value, unit and timestamp.
+      The shipment repository supports retrieving an event, the latest
+      shipment reading and shipment history. The latest-temperature
+      service is covered by automated tests.
+    evidence_refs:
+      - shipping/telemetry.py
+      - backend-api/app/data/shipment_repository.py
+      - backend-api/app/services/telemetry_service.py
+      - tests/test_shipment_latest_temperature.py
+      - tests/test_shipment_repository.py
+
+  - id: US-02
+    implementation: >
+      Environmental control rules use an 8 degree C temperature limit
+      and a 70 percent RH humidity limit. Values above these limits
+      request cooling or dehumidification and calculate simulated
+      environmental effects. The controller publishes telemetry and
+      corresponding command and state messages.
+    evidence_refs:
+      - shipping/environment_control.py
+      - shipping/controller.py
+      - shipping/mqtt_publisher.py
+      - tests/test_environment_feedback.py
+
+  - id: US-03
+    implementation: >
+      Container release decisions check the latest communication state,
+      destination authorisation and operator role. A stale communication
+      state, incorrect destination, incorrect role or missing
+      authorisation results in a denied release. Door events and alarm
+      dispatch are handled by separate door and alarm services.
+    evidence_refs:
+      - backend-api/app/services/shipment_service.py
+      - backend-api/app/services/shipment_command_service.py
+      - backend-api/app/services/door_alarm_dispatcher.py
+      - backend-api/app/data/lock_mqtt.py
+      - tests/test_shipment_service.py
+      - tests/test_container_lock.py
+      - tests/test_door_alarm_dispatcher.py
+
+  - id: US-04
+    implementation: >
+      Shipment communication states are stored with event IDs,
+      timestamps and fresh or stale status. The repository supports
+      retrieving state history and the latest state. The shipment
+      service denies release when communication is stale or unavailable.
+    evidence_refs:
+      - database/shipment.sql
+      - backend-api/app/data/shipment_repository.py
+      - backend-api/app/services/shipment_service.py
+      - tests/test_shipment_repository.py
+      - tests/test_shipment_service.py
+
+  - id: US-05
+    implementation: >
+      The shipping controller publishes command messages and separate
+      reported-state messages using run-scoped MQTT topics. The MQTT
+      publisher uses QoS 1 and waits for publication confirmation.
+      Door alarm dispatch also correlates commands with reported
+      actuator feedback.
+    evidence_refs:
+      - shipping/controller.py
+      - shipping/mqtt_publisher.py
+      - shipping/telemetry.py
+      - backend-api/app/services/door_alarm_dispatcher.py
+      - tests/test_door_alarm_dispatcher.py
+      - tests/test_environment_feedback.py
+
+  - id: US-06
+    implementation: >
+      Event IDs are used to identify and trace shipment readings.
+      The shipment database uses unique event IDs and duplicate
+      insertion handling. Numeric telemetry validation rejects
+      invalid values. Automated tests cover duplicate shipment events,
+      duplicate repository insertion and shipment service decisions.
+      The complete four-case failure and recovery sequence still
+      requires separate runtime evidence.
+    evidence_refs:
+      - shipping/telemetry.py
+      - shipping/controller.py
+      - backend-api/app/data/shipment_repository.py
+      - database/shipment.sql
+      - tests/test_shipment_database.py
+      - tests/test_shipment_repository.py
+      - tests/test_submission_contract.py
+
+  - id: US-07
+    implementation: >
+      The cost-benefit task compares the time required to identify
+      SHIP-01 at 10 degrees C against SHIP-02 at 5 degrees C using
+      an upper temperature limit of 8 degrees C. Actual baseline and
+      prototype timings must be recorded using the same operator,
+      task presentation and stopwatch procedure. Timings remain
+      unmeasured until the experiment is performed.
+    evidence_refs:
+      - SCENARIO.md
+      - fixtures/scenario-cases.yml
+      - evidence/cost-benefit.yml
+
+baseline_differences: >
+  The Lesson 11 baseline focuses on simulated home devices, gateway
+  telemetry and manual actuator control. The shipping implementation
+  adds shipment-specific telemetry, shipment history, environmental
+  thresholds, destination-based release decisions, stale communication
+  handling, door alarms and run-scoped MQTT command and state topics.
+
+startup_refs:
+  - README.md
+  - compose.yaml
+  - group.yml
+
+responsible_data_handling: >
+  The prototype uses synthetic shipment IDs, device IDs, event IDs and
+  destination codes. It does not require live GPS, personal tracking
+  or real customer information in public MQTT topics. Access to
+  customer records and remote control should be restricted to
+  authorised roles. Credentials must not be placed in telemetry
+  payloads or logs.
+
+limitations: >
+  A reported automated test run completed 164 tests, with 10 skipped
+  and no failures. These results include unit and contract tests, but
+  do not prove that every shipping scenario was demonstrated on a live
+  stack. The four required failure and recovery cases, independent
+  MQTT observations, phone viewport evidence and actual cost-benefit
+  timings require their own execution records.

@@ -1,41 +1,78 @@
-{
-  "requirement_id": "S10-R30",
-  "intended_user": "Authorised operator",
-  "activity": "Identify the shipment that requires refrigeration response",
-  "procedure": "Present SHIP-01 at 10 deg C and SHIP-02 at 5 deg C with an upper limit of 8 deg C. Time both lookups under identical conditions.",
-  "evidence_refs": [
-    "fixtures/scenario-cases.yml"
-  ],
-  "baseline": {
-    "value": 60,
-    "unit": "s",
-    "source": "Synthetic illustration, replace with an observed result",
-    "kind": "simulated"
-  },
-  "prototype": {
-    "value": 40,
-    "unit": "s",
-    "source": "Synthetic illustration, replace with an observed result",
-    "kind": "simulated"
-  },
-  "one_time_cost": {
-    "value": null,
-    "currency": "THB",
-    "source": "Record actual development hours and cite any valued labour, hardware or setup costs."
-  },
-  "annual_operating_cost": {
-    "value": null,
-    "currency": "THB",
-    "source": "Cite operating costs for the chosen deployment."
-  },
-  "assumptions": [
-    "SHIP-01 requires refrigeration response. Use identical start and stop rules."
-  ],
-  "difference": -20,
-  "annual_benefit": null,
-  "annual_net_benefit": null,
-  "simple_payback_years": null,
-  "missing_inputs": [
-    "Observed timings, actual development hours, task frequency, labour cost basis and deployment costs"
-  ]
-}
+
+requirement_id: "S10-R30"
+
+intended_user: >
+  Authorised logistics operator.
+
+activity: >
+  Identify which shipment requires a refrigeration response.
+
+procedure: >
+  Present the same task to the operator in both the baseline and
+  prototype. The task contains SHIP-01 at 10 degrees C and SHIP-02
+  at 5 degrees C, with an upper temperature limit of 8 degrees C.
+  The correct answer is SHIP-01. Start timing when the task is
+  presented and stop when the operator identifies the correct
+  shipment. Use the same operator and stopwatch procedure.
+
+evidence_refs:
+  - SCENARIO.md
+  - fixtures/scenario-cases.yml
+  - evidence/group-answer.yml
+
+baseline:
+  value: null
+  unit: s
+  source: >
+    Not yet measured. Record the observed manual baseline time
+    using the controlled task procedure.
+  kind: not_measured
+
+prototype:
+  value: null
+  unit: s
+  source: >
+    Not yet measured. Record the observed prototype time
+    using the same operator and task procedure.
+  kind: not_measured
+
+one_time_cost:
+  value: null
+  currency: THB
+  source: >
+    Actual development hours, labour cost basis, hardware
+    and setup costs have not yet been supplied.
+
+annual_operating_cost:
+  value: null
+  currency: THB
+  source: >
+    Actual annual hosting, broker, database, maintenance
+    and other operating costs have not yet been supplied.
+
+assumptions:
+  - >
+    SHIP-01 requires refrigeration because its temperature
+    exceeds the 8 degree C upper limit.
+  - >
+    SHIP-02 does not require refrigeration because its
+    temperature is below the 8 degree C upper limit.
+  - >
+    The same operator, task presentation and stopwatch
+    procedure must be used for both measurements.
+  - >
+    Annual savings and payback cannot be calculated without
+    actual task frequency and cost information.
+
+difference: null
+
+annual_benefit: null
+annual_net_benefit: null
+simple_payback_years: null
+
+missing_inputs:
+  - Actual observed baseline time in seconds.
+  - Actual observed prototype time in seconds.
+  - Actual development hours and labour cost basis.
+  - Number of comparable operator checks per year.
+  - Annual hosting and operating costs.
