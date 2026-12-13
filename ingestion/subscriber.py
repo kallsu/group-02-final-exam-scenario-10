@@ -15,9 +15,12 @@ class Subscriber:
     def __init__(self, host, port, queue, store, transformer, index, subscribers):
         self.host, self.port, self.queue = host, port, queue
         self.store, self.transformer = store, transformer
-        run_id = os.getenv("PUBLIC_MQTT_RUN_ID")
-        namespace = f"iot-class/{run_id}/gw" if run_id else "my-house/gw"
-        client_id = f"{run_id}-ingestion-{index}" if run_id else f"ingestion-{index}"
+        gateway_run_id = os.getenv("PUBLIC_MQTT_RUN_ID")
+        # The local shipment namespace is independent of the Lesson 11
+        # Gateway topics. External runs keep using the public run ID.
+        run_id = gateway_run_id or os.getenv("SHIPMENT_MQTT_RUN_ID")
+        namespace = f"iot-class/{gateway_run_id}/gw" if gateway_run_id else "my-house/gw"
+        client_id = f"{gateway_run_id}-ingestion-{index}" if gateway_run_id else f"ingestion-{index}"
         self.client = mqtt.Client(mqtt.CallbackAPIVersion.VERSION2, client_id=client_id)
         self.client.on_connect = self.on_connect
         self.client.on_message = self.on_message

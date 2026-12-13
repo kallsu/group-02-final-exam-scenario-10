@@ -77,6 +77,7 @@ services:
     <<: *common
     command: ["python", "-m", "actuators.container_lock"]
     environment:
+      SHIPMENT_MQTT_RUN_ID: "${S10_RUN_ID:-synthetic-run-01}"
       MQTT_HOST: public-broker
       MQTT_PORT: "1883"
     depends_on:
@@ -101,6 +102,7 @@ services:
     build: ./ingestion
     restart: unless-stopped
     environment:
+      SHIPMENT_MQTT_RUN_ID: "${S10_RUN_ID:-synthetic-run-01}"
       MQTT_HOST: public-broker
       MQTT_PORT: "1883"
       DATABASE_URL: postgresql://telemetry:telemetry@postgres:5432/telemetry
@@ -109,12 +111,15 @@ services:
         condition: service_healthy
       postgres:
         condition: service_healthy
+      backend:
+        condition: service_healthy
   backend:
     build:
       context: .
       dockerfile: backend-api/Dockerfile
     restart: unless-stopped
     environment:
+      SHIPMENT_MQTT_RUN_ID: "${S10_RUN_ID:-synthetic-run-01}"
       DATABASE_URL: postgresql://telemetry:telemetry@postgres:5432/telemetry
       PUBLIC_MQTT_HOST: public-broker
       PUBLIC_MQTT_PORT: "1883"
@@ -130,6 +135,34 @@ services:
       interval: 5s
       timeout: 3s
       retries: 10
+  # Local simulated shipment events go through the real MQTT/SQL pipeline.
+  # Keep the service running once ready so Compose --wait and CI see it as healthy.
+  demo-seeder:
+    <<: *common
+    command: ["python", "-m", "shipping.demo_seed", "--stay-alive"]
+    environment:
+      SHIPMENT_MQTT_RUN_ID: "${S10_RUN_ID:-synthetic-run-01}"
+      SHIPMENT_DEMO_ENABLED: "1"
+      MQTT_HOST: public-broker
+      MQTT_PORT: "1883"
+      BACKEND_API_URL: http://backend:8000
+    depends_on:
+      backend:
+        condition: service_healthy
+      gateway:
+        condition: service_healthy
+      ingestion:
+        condition: service_started
+      actuators:
+        condition: service_started
+      container-lock:
+        condition: service_started
+    healthcheck:
+      test: ["CMD", "python", "-c", "from pathlib import Path; assert Path('/tmp/shipment-demo-ready').is_file()"]
+      interval: 5s
+      timeout: 3s
+      start_period: 60s
+      retries: 24
   frontend:
     build: ./frontend-web
     restart: unless-stopped
@@ -137,6 +170,8 @@ services:
       - "127.0.0.1:${LESSON11_WEB_PORT:-18080}:80"
     depends_on:
       backend:
+        condition: service_healthy
+      demo-seeder:
         condition: service_healthy
 volumes:
   postgres_data:
