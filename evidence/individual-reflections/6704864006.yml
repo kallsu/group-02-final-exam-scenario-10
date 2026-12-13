@@ -1,30 +1,61 @@
-{
-  "student_id": "6704864006",
-  "reflections": [
-    {
-      "topic": "Contribution",
-      "reflection": "I was Member 4, working on the dashboard, door alarm, destination security and actuator reporting. I worked on showing the newest shipment temperature (#6), requiring the operator role for actuator commands (#26), showing live actuator state (#28) and a simulated container lock that unlocks only after the release check passes (#17). The alarm and lock are simulations using synthetic data, and the role check is for demonstration only, not real authentication.",
-      "evidence_refs": [
-        "backend-api/app/routes/actuator_routes.py",
-        "frontend-web/scripts/actuator-state.js",
-        "actuators/container_lock.py"
-      ]
-    },
-    {
-      "topic": "AI verification",
-      "reflection": "I used Claude for the work recorded in AI-01 to AI-05 and did not treat its answers as proof. For the temperature fix I compared the API response with the SQL row. For the role check I sent a command without a role before and after the change: it was first accepted and later refused. I rejected the proposed second door alarm (AI-02) because the team code already had one. I learned that an issue marked done, or a button on screen, does not show that the feature works; I need to check the code, the reported state and the stored data.",
-      "evidence_refs": [
-        "evidence/ai-use/6704864006.yml",
-        "tests/test_actuator_api.py"
-      ]
-    }
-  ],
-  "ai_entry_ids": [
-    "AI-01",
-    "AI-02",
-    "AI-03",
-    "AI-04",
-    "AI-05"
-  ],
-  "integrity_confirmation": true
-}
+student_id: "6704864006"
+
+reflections:
+  - topic: "Dashboard development and individual contribution"
+    reflection: >-
+      I was Member 4, responsible for the dashboard, door alarm,
+      destination security and actuator reporting. I worked on
+      unexpected door-opening detection, the latest temperature
+      display and stale shipment history, so that the dashboard
+      shows the current condition of the shipment and its door.
+
+    evidence_refs:
+      - "ingestion/door_events.py"
+      - "backend-api/app/data/shipment_repository.py"
+      - "frontend-web/scripts/shipments.js"
+      - "frontend-web/index.html"
+
+  - topic: "Actuator control and state reporting"
+    reflection: >-
+      I worked on remote actuator control from the shipment panel,
+      showing command acceptance and the actuator result separately.
+      I also worked on showing the live state of refrigeration, the
+      dehumidifier and the door alarm, so that a sent command is not
+      mistaken for a completed one.
+
+    evidence_refs:
+      - "backend-api/app/services/shipment_command_service.py"
+      - "frontend-web/scripts/commands.js"
+      - "frontend-web/scripts/actuator-state.js"
+
+  - topic: "Destination security and lock release"
+    reflection: >-
+      I worked on protecting actuator commands and lock release.
+      Commands without the operator role are refused, and a simulated
+      container lock unlocks only after the release check passes.
+      The role is supplied by the browser, so this is a demonstration
+      control and not real authentication.
+
+    evidence_refs:
+      - "backend-api/app/routes/actuator_routes.py"
+      - "backend-api/app/services/shipment_service.py"
+      - "actuators/container_lock.py"
+
+  - topic: "Testing, problem solving, and AI verification"
+    reflection: >-
+      I used Claude to review code and write some of the changes, and
+      I checked the results myself. I compared the temperature from the
+      API with the SQL row, confirmed that a command without a role was
+      refused, and tested release with a wrong destination and a viewer
+      role. I learned that a task marked as done still needs to be
+      checked in the code and on the running system.
+
+    evidence_refs:
+      - "tests/test_actuator_api.py"
+      - "tests/test_container_lock.py"
+      - "evidence/ai-use/6704864006.yml"
+
+ai_entry_ids:
+  - "AI-01"
+
+integrity_confirmation: true
