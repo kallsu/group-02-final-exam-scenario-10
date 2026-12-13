@@ -14,7 +14,8 @@ class LockMqtt:
     """Send unlock commands and remember the lock state the device reports."""
 
     def __init__(self, run_id=None, clock=time.monotonic):
-        self.run_id = run_id or os.getenv("PUBLIC_MQTT_RUN_ID")
+        self.run_id = (run_id or os.getenv("PUBLIC_MQTT_RUN_ID")
+                       or os.getenv("SHIPMENT_MQTT_RUN_ID"))
         self.clock = clock
         self.connection = None
         self.reported = {}

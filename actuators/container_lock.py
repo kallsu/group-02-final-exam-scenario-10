@@ -38,9 +38,9 @@ class ContainerLock:
 
 def main():
     logging.basicConfig(level=logging.INFO)
-    run_id = os.getenv("PUBLIC_MQTT_RUN_ID")
+    run_id = os.getenv("PUBLIC_MQTT_RUN_ID") or os.getenv("SHIPMENT_MQTT_RUN_ID")
     if not run_id:
-        logging.warning("PUBLIC_MQTT_RUN_ID not set; container lock is idle")
+        logging.warning("No shipment MQTT run ID set; container lock is idle")
         while True:
             time.sleep(60)
     lock = ContainerLock(run_id)

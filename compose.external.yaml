@@ -16,3 +16,8 @@ services:
     environment:
       PUBLIC_MQTT_HOST: test.mosquitto.org
       PUBLIC_MQTT_RUN_ID: ${IOT_RUN_ID:?Set a unique synthetic IOT_RUN_ID}
+  # External/public broker tests must inject their own scoped fixtures.
+  # The local seed service becomes a healthy no-op.
+  demo-seeder:
+    environment:
+      SHIPMENT_DEMO_ENABLED: "0"
