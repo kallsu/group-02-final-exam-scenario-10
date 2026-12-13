@@ -3,19 +3,23 @@
   "entries": [
     {
       "id": "AI-01",
-      "date_utc": "2026-01-01T00:00:00Z",
-      "task_ref": "US-01",
-      "tool": "Browser WebChat",
-      "purpose": "Draft a fixture",
-      "prompt_excerpt": "Suggest fields for a synthetic container-temperature telemetry payload",
-      "response_excerpt": "Use a numeric value",
+      "date_utc": "2026-12-12T08:52:04Z",
+      "task_ref": "US-01 and US-06",
+      "tool": "Browser web and ChatGPT",
+      "purpose": "Implementation and debugging assistance",
+      "prompt_excerpt": "Check the syntax and is this what you mean.",
+      "response_excerpt": "Suggested improvements to MQTT ingestion, raw storage, telemetry validation and failure handling.",
       "decision": "adapted",
-      "reason": "Aligned the payload with the S10-X20 fixture",
-      "output_used": "Synthetic container-temperature fixture",
-      "verification_method": "Compare the suggested fields with S10-X20",
-      "verification_result": "Synthetic example result",
+      "reason": "Adapted AI suggestions to Scenario 10 requirements.",
+      "output_used": "Implementation guidance, code corrections and individual evidence preparation.",
+      "verification_method": "Python syntax checks, code review and simulated tests.",
+      "verification_result": "Validation, duplicate detection and failure recovery passed simulated tests. Live integration remained unconfirmed.",
       "evidence_refs": [
-        "fixtures/scenario-cases.yml"
+        "ingestion/subscriber.py",
+        "ingestion/database.py",
+        "ingestion/event_transformer.py",
+        "ingestion/worker.py",
+        "ingestion/message_trace.py"
       ]
     }
   ]
